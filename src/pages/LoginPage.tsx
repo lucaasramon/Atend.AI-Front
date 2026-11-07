@@ -29,7 +29,7 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
 
   const redirectAfterAuth = (role: string) => {
-    if (role === "admin" || role === "agenda" || role === "viewer") {
+    if (role === "admin" || role === "agenda" || role === "viewer" || role === "member") {
       navigate("/admin/inicio");
     } else {
       if (selectedPlan && STRIPE_PLANS[selectedPlan]) {
@@ -44,7 +44,7 @@ export default function LoginPage() {
   useEffect(() => {
     if (!authLoading && user) {
       const home =
-        ["admin", "agenda", "viewer"].includes(user.role) ? "/admin/inicio" : "/client/dashboard";
+        ["admin", "agenda", "viewer", "member"].includes(user.role) ? "/admin/inicio" : "/client/dashboard";
       navigate(home, { replace: true });
     }
   }, [authLoading]);
@@ -136,7 +136,12 @@ export default function LoginPage() {
                     <Input id="login-email" type="email" placeholder="seu@email.com" value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} required />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="login-password">Senha</Label>
+                    <div className="flex items-center justify-between">
+                      <Label htmlFor="login-password">Senha</Label>
+                      <Link to={`/esqueci-senha${loginEmail ? `?email=${encodeURIComponent(loginEmail)}` : ""}`} className="text-xs text-primary hover:underline">
+                        Esqueci minha senha
+                      </Link>
+                    </div>
                     <Input id="login-password" type="password" placeholder="••••••••" value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} required />
                   </div>
                   <Button type="submit" className="w-full" disabled={loading}>

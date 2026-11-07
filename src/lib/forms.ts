@@ -47,11 +47,11 @@ export interface Person {
   source: "form" | "user";
   /** Usuário da plataforma com o mesmo WhatsApp: sempre conta como membro */
   user_id: string | null;
-  user_role: "admin" | "agenda" | "viewer" | null;
+  user_role: "admin" | "agenda" | "viewer" | "member" | null;
   church_role: string | null;
 }
 
-export const USER_ROLE_LABEL: Record<string, string> = { admin: "Administrador", agenda: "Agenda", viewer: "Visualizador" };
+export const USER_ROLE_LABEL: Record<string, string> = { admin: "Administrador", agenda: "Agenda", viewer: "Visualizador", member: "Acesso de membro" };
 
 export type FieldType = "text" | "textarea" | "number" | "date" | "select" | "yesno";
 

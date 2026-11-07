@@ -36,6 +36,7 @@ export default function ProtectedRoute({ children }: { children: React.ReactNode
   // Usuários da agenda não têm área de cliente
   if (user.role === "agenda") return <Navigate to="/admin/inicio" replace />;
   if (user.role === "viewer") return <Navigate to="/admin/inicio" replace />;
+  if (user.role === "member") return <Navigate to="/admin/inicio" replace />;
 
   const isBillingPage = location.pathname === "/client/billing";
   const isOnboardingPage = location.pathname === "/client/onboarding";

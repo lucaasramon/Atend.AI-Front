@@ -26,6 +26,7 @@ import {
   UserPlus,
   BookOpen,
   House,
+  CircleUserRound,
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
@@ -37,12 +38,12 @@ import { useAuth } from "@/contexts/AuthContext";
 
 type BadgeKey = "notifications" | "approvals" | "people";
 
-// team: também aparece para os perfis "agenda" e "viewer"; editors: só admin e agenda
-const navItems: { path: string; label: string; icon: typeof LayoutDashboard; badge?: BadgeKey; team?: boolean; editors?: boolean }[] = [
+// team: também aparece para os perfis "agenda" e "viewer"; editors: só admin e agenda; member: também para o perfil "member"
+const navItems: { path: string; label: string; icon: typeof LayoutDashboard; badge?: BadgeKey; team?: boolean; editors?: boolean; member?: boolean }[] = [
   // Ocultos por enquanto (atendimento por IA):
   // { path: "/admin", label: "Dashboard", icon: LayoutDashboard },
   // { path: "/admin/clients", label: "Clientes", icon: Users },
-  { path: "/admin/inicio", label: "Início", icon: House, team: true },
+  { path: "/admin/inicio", label: "Início", icon: House, team: true, member: true },
   { path: "/admin/agenda", label: "Agenda", icon: CalendarDays, team: true },
   { path: "/admin/calendario", label: "Calendário", icon: CalendarRange, team: true },
   { path: "/admin/locais", label: "Locais", icon: MapPin, team: true },
@@ -60,9 +61,10 @@ const navItems: { path: string; label: string; icon: typeof LayoutDashboard; bad
   { path: "/admin/audit", label: "Auditoria", icon: ScrollText },
   { path: "/admin/health", label: "Saúde & Logs", icon: Activity },
   { path: "/admin/settings", label: "Configurações", icon: Settings },
+  { path: "/admin/minha-conta", label: "Minha conta", icon: CircleUserRound, team: true, member: true },
 ];
 
-const ROLE_LABEL: Record<string, string> = { admin: "Administrador", agenda: "Agenda", viewer: "Visualizador" };
+const ROLE_LABEL: Record<string, string> = { admin: "Administrador", agenda: "Agenda", viewer: "Visualizador", member: "Membro" };
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
@@ -74,7 +76,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const isAdmin = user?.role === "admin";
   const visibleItems = isAdmin
     ? navItems
-    : navItems.filter((item) => item.team || (item.editors && user?.role === "agenda"));
+    : user?.role === "member"
+      ? navItems.filter((item) => item.member)
+      : navItems.filter((item) => item.team || (item.editors && user?.role === "agenda"));
   const current = visibleItems.find(
     (i) => location.pathname === i.path || (i.path !== "/admin" && location.pathname.startsWith(i.path))
   );

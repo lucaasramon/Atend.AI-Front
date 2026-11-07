@@ -19,6 +19,8 @@ import AuditLogs from "@/pages/AuditLogs";
 // import LandingPage from "@/pages/LandingPage";
 import LoginPage from "@/pages/LoginPage";
 import ResetPassword from "@/pages/ResetPassword";
+import ForgotPassword from "@/pages/ForgotPassword";
+import MyAccountPage from "@/pages/MyAccountPage";
 import EmailConfirmed from "@/pages/EmailConfirmed";
 import ClientDashboard from "@/pages/client/ClientDashboard";
 import ClientLeads from "@/pages/client/ClientLeads";
@@ -58,6 +60,8 @@ const queryClient = new QueryClient();
 
 // Perfis da equipe da agenda
 const TEAM = ["admin", "agenda", "viewer"];
+// Equipe + membros com acesso (só Início e Minha conta)
+const EVERYONE = [...TEAM, "member"];
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
@@ -77,6 +81,7 @@ const App = () => (
               <Route path="/checklist" element={<MemberChecklist />} />
               <Route path="/cadastro" element={<SignupPage />} />
               <Route path="/inscricao/:slug" element={<EventSignupPage />} />
+              <Route path="/esqueci-senha" element={<ForgotPassword />} />
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/email-confirmed" element={<EmailConfirmed />} />
               <Route path="/payment-success" element={<PaymentSuccess />} />
@@ -97,7 +102,8 @@ const App = () => (
               {/* <Route path="/admin/clients" element={<AdminProtectedRoute><AdminLayout><Clients /></AdminLayout></AdminProtectedRoute>} /> */}
               {/* <Route path="/admin/clients/:id" element={<AdminProtectedRoute><AdminLayout><ClientDetail /></AdminLayout></AdminProtectedRoute>} /> */}
               <Route path="/admin" element={<Navigate to="/admin/inicio" replace />} />
-              <Route path="/admin/inicio" element={<AdminProtectedRoute roles={TEAM}><AdminLayout><HomePage /></AdminLayout></AdminProtectedRoute>} />
+              <Route path="/admin/inicio" element={<AdminProtectedRoute roles={EVERYONE}><AdminLayout><HomePage /></AdminLayout></AdminProtectedRoute>} />
+              <Route path="/admin/minha-conta" element={<AdminProtectedRoute roles={EVERYONE}><AdminLayout><MyAccountPage /></AdminLayout></AdminProtectedRoute>} />
               <Route path="/admin/clients/*" element={<Navigate to="/admin/agenda" replace />} />
               <Route path="/admin/agenda" element={<AdminProtectedRoute roles={TEAM}><AdminLayout><Events /></AdminLayout></AdminProtectedRoute>} />
               <Route path="/admin/calendario" element={<AdminProtectedRoute roles={TEAM}><AdminLayout><CalendarPage /></AdminLayout></AdminProtectedRoute>} />

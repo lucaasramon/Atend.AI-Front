@@ -25,14 +25,19 @@ const HELP: Record<string, PageHelp> = {
   },
   "/admin/inicio": {
     purpose: "Seu resumo: o que está pendente para você, sua próxima escala, os eventos da sua área e o que está acontecendo na igreja.",
-    who: ALL,
+    who: `${ALL} Membros com acesso também veem esta tela.`,
     actions: [
       "Marcar como feitas as tarefas de checklist de evento que são suas e confirmar ciência",
       "Ver a próxima escala e marcar o checklist da sua função",
       "Ver aniversariantes da semana e inscrições abertas (copiar ou enviar o link)",
       "Pedir oração ou solicitar visita (só os pastores veem)",
-      "Pastores e administradores: números da igreja, visitantes para procurar e pedidos de oração/visita",
+      "Pastores e administradores: números da igreja, gráficos, visitantes para procurar e pedidos de oração/visita",
     ],
+  },
+  "/admin/minha-conta": {
+    purpose: "Seus dados do cadastro da igreja e a senha de acesso.",
+    who: "Todos que entram na plataforma, inclusive membros.",
+    actions: ["Atualizar nascimento, bairro, estado civil e os ministérios em que quer servir", "Trocar a senha"],
   },
   "/admin/agenda": {
     purpose:

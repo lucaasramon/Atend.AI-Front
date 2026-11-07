@@ -33,6 +33,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import ChurchStats from "@/components/ChurchStats";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface Task { id: string; title: string; due_date: string | null; event_id: string; event_title: string; starts_at: string }
 interface Ack { id: string; title: string; starts_at: string; ministry: string; deadline: string }
@@ -79,6 +80,8 @@ const localDay = (ymd: string) => {
 
 export default function HomePage() {
   const { toast } = useToast();
+  const { user } = useAuth();
+  const member = user?.role === "member";
   const [data, setData] = useState<HomeData | null>(null);
   const [ask, setAsk] = useState<"prayer" | "visit" | null>(null);
 
@@ -162,7 +165,7 @@ export default function HomePage() {
         </Section>
 
         {/* Próxima escala */}
-        <Section icon={UsersRound} title="Sua próxima escala" action={<Link to="/admin/escalas" className="text-xs text-primary hover:underline">Escalas</Link>}>
+        <Section icon={UsersRound} title="Sua próxima escala" action={!member && <Link to="/admin/escalas" className="text-xs text-primary hover:underline">Escalas</Link>}>
           {data.roster.length === 0 ? (
             <Empty icon={UsersRound} text="Você não está escalado nos próximos cultos." />
           ) : (
@@ -178,9 +181,13 @@ export default function HomePage() {
         </Section>
 
         {/* Próximos eventos */}
-        <Section icon={CalendarDays} title="Seus próximos eventos (7 dias)" action={<Link to="/admin/calendario" className="text-xs text-primary hover:underline">Calendário</Link>}>
+        <Section
+          icon={CalendarDays}
+          title={member ? "Próximos eventos da igreja (30 dias)" : "Seus próximos eventos (7 dias)"}
+          action={!member && <Link to="/admin/calendario" className="text-xs text-primary hover:underline">Calendário</Link>}
+        >
           {data.events.length === 0 ? (
-            <Empty icon={CalendarDays} text="Nenhum evento da sua área nos próximos 7 dias." />
+            <Empty icon={CalendarDays} text={member ? "Nenhum evento marcado nos próximos 30 dias." : "Nenhum evento da sua área nos próximos 7 dias."} />
           ) : (
             <div className="divide-y divide-border">
               {data.events.map((e) => (

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { format } from "date-fns";
-import { Cake, Check, Download, Loader2, Search, ShieldCheck, Trash2, UserPlus, UsersRound } from "lucide-react";
+import { Cake, Check, Download, KeyRound, Loader2, Search, ShieldCheck, Trash2, UserPlus, UsersRound } from "lucide-react";
 import { api } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -23,6 +23,7 @@ import BirthdaySettingsDialog from "@/components/forms/BirthdaySettingsDialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -60,6 +61,10 @@ export default function PeoplePage() {
   const [toDelete, setToDelete] = useState<Person | null>(null);
   const [busy, setBusy] = useState(false);
   const [birthdays, setBirthdays] = useState(false);
+  const [grantFor, setGrantFor] = useState<Person | null>(null);
+  const [grantEmail, setGrantEmail] = useState("");
+  const [grantResult, setGrantResult] = useState<{ name: string; whatsapp: string; message: string } | null>(null);
+  const [removeFor, setRemoveFor] = useState<Person | null>(null);
 
   const load = () => api.get<Person[]>("/api/people").then(setPeople).catch(() => setPeople([]));
   useEffect(() => {
@@ -108,6 +113,38 @@ export default function PeoplePage() {
       toast({ title: "Não foi possível incluir", description: e.message, variant: "destructive" });
     } finally {
       setBusy(false);
+    }
+  };
+
+  const replace = (updated: Person) => {
+    setPeople((ps) => ps?.map((x) => (x.id === updated.id ? updated : x)) || ps);
+    setOpen((o) => (o?.id === updated.id ? updated : o));
+  };
+
+  const grant = async () => {
+    if (!grantFor) return;
+    setBusy(true);
+    try {
+      const r = await api.post<{ person: Person; access_message: string }>(`/api/people/${grantFor.id}/access`, { email: grantEmail });
+      replace(r.person);
+      setGrantResult({ name: grantFor.name, whatsapp: grantFor.whatsapp, message: r.access_message });
+      setGrantFor(null);
+    } catch (e: any) {
+      toast({ title: "Não foi possível dar acesso", description: e.message, variant: "destructive" });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const removeAccess = async () => {
+    if (!removeFor) return;
+    try {
+      replace(await api.delete<Person>(`/api/people/${removeFor.id}/access`));
+      toast({ title: "Acesso removido" });
+    } catch (e: any) {
+      toast({ title: "Não foi possível remover", description: e.message, variant: "destructive" });
+    } finally {
+      setRemoveFor(null);
     }
   };
 
@@ -245,6 +282,21 @@ export default function PeoplePage() {
                 {info("Quer servir em", ministryNames(open.interests))}
                 {info(open.source === "user" ? "Usuário desde" : "Cadastrado em", format(new Date(open.created_at), "dd/MM/yyyy HH:mm"))}
               </div>
+              {open.source === "form" && (
+                <div className="flex items-center justify-between gap-3 rounded-md border border-border p-3">
+                  <div className="text-sm min-w-0">
+                    <p className="font-medium flex items-center gap-1.5"><KeyRound className="w-4 h-4" />Acesso à plataforma</p>
+                    <p className="text-xs text-muted-foreground">
+                      {!open.user_role ? "Ainda não tem acesso." : open.user_role === "member" ? "Tem acesso de membro (Início e Minha conta)." : `É da equipe (${USER_ROLE_LABEL[open.user_role]}): gerenciado em Usuários.`}
+                    </p>
+                  </div>
+                  {!open.user_role ? (
+                    <Button size="sm" variant="outline" className="shrink-0" onClick={() => { setGrantEmail(open.email || ""); setGrantFor(open); }}>Dar acesso</Button>
+                  ) : open.user_role === "member" ? (
+                    <Button size="sm" variant="ghost" className="shrink-0 text-destructive" onClick={() => setRemoveFor(open)}>Remover acesso</Button>
+                  ) : null}
+                </div>
+              )}
               {open.notes && (
                 <div className="rounded-md bg-muted p-3 text-sm">
                   <p className="text-xs text-muted-foreground mb-1">Pedido de oração / observação</p>
@@ -279,6 +331,51 @@ export default function PeoplePage() {
       </Dialog>
 
       <BirthdaySettingsDialog open={birthdays} onOpenChange={setBirthdays} />
+
+      {/* Dar acesso de membro: gera o link de primeiro acesso para o admin mandar */}
+      <Dialog open={!!grantFor} onOpenChange={(o) => !o && setGrantFor(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader><DialogTitle>Dar acesso a {grantFor?.name}</DialogTitle></DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            A pessoa vai ver a tela Início (escalas, eventos, inscrições, pedidos de oração) e Minha conta. Você recebe uma mensagem com o link para mandar pelo seu WhatsApp.
+          </p>
+          <div className="space-y-1.5">
+            <Label htmlFor="grant-email">E-mail para o login</Label>
+            <Input id="grant-email" type="email" value={grantEmail} onChange={(e) => setGrantEmail(e.target.value)} />
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setGrantFor(null)}>Cancelar</Button>
+            <Button onClick={grant} disabled={busy || !grantEmail.trim()}>{busy && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}Gerar acesso</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!grantResult} onOpenChange={(o) => !o && setGrantResult(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader><DialogTitle>Acesso de {grantResult?.name} pronto</DialogTitle></DialogHeader>
+          <p className="text-sm text-muted-foreground">Mande esta mensagem para a pessoa pelo seu WhatsApp. O link vale por 7 dias.</p>
+          <pre className="whitespace-pre-wrap [overflow-wrap:anywhere] font-sans text-sm rounded-md bg-muted p-3 max-h-64 overflow-y-auto">{grantResult?.message}</pre>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => navigator.clipboard.writeText(grantResult?.message || "").then(() => toast({ title: "Mensagem copiada" }))}>Copiar mensagem</Button>
+            <Button asChild>
+              <a href={`https://wa.me/${grantResult?.whatsapp || ""}?text=${encodeURIComponent(grantResult?.message || "")}`} target="_blank" rel="noreferrer">Abrir no WhatsApp</a>
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog open={!!removeFor} onOpenChange={(o) => !o && setRemoveFor(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remover o acesso de {removeFor?.name}?</AlertDialogTitle>
+            <AlertDialogDescription>A pessoa não consegue mais entrar na plataforma. O cadastro e as escalas continuam.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={removeAccess}>Remover acesso</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog open={!!toDelete} onOpenChange={(o) => !o && setToDelete(null)}>
         <AlertDialogContent>

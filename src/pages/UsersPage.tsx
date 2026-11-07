@@ -143,8 +143,10 @@ export default function UsersPage() {
         await api.patch(`/api/users/${editing.id}`, { full_name: form.full_name, whatsapp: form.whatsapp, role: form.role, church_role: form.church_role, ministry_ids: form.ministry_ids });
         toast({ title: "Usuário atualizado" });
       } else {
-        const res = await api.post<TeamUser & AccessResult>("/api/users", { ...form, delivery });
-        handleAccess(res.full_name || res.email, res.whatsapp, res, "Usuário cadastrado");
+        const res = await api.post<TeamUser & AccessResult & { upgraded?: boolean }>("/api/users", { ...form, delivery });
+        // Já tinha acesso de membro: entra na equipe com a mesma senha
+        if (res.upgraded) toast({ title: "Usuário cadastrado", description: `${res.full_name || res.email} já tinha acesso de membro: agora é da equipe e continua com a mesma senha.` });
+        else handleAccess(res.full_name || res.email, res.whatsapp, res, "Usuário cadastrado");
       }
       setFormOpen(false);
       load();

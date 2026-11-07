@@ -20,7 +20,7 @@ export default function AdminProtectedRoute({
 
   if (!user) return <Navigate to="/login" replace />;
   if (!roles.includes(user.role)) {
-    const home = user.role === "agenda" || user.role === "viewer" ? "/admin/inicio" : "/";
+    const home = ["agenda", "viewer", "member"].includes(user.role) ? "/admin/inicio" : "/";
     return <Navigate to={home} replace />;
   }
 

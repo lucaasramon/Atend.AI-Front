@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { CheckCircle2, Loader2, UserPlus } from "lucide-react";
+import { Link } from "react-router-dom";
+import { CheckCircle2, KeyRound, Loader2, UserPlus } from "lucide-react";
 import { api } from "@/lib/api";
 import { HOW_FOUND, MARITAL_LABEL, RELATION_OPTIONS, Relation, maskPhone } from "@/lib/forms";
 import { Button } from "@/components/ui/button";
@@ -31,6 +32,9 @@ const EMPTY = {
   interests: [] as string[],
   notes: "",
   consent: false,
+  create_access: false, // membros e frequentadores: acesso à plataforma com e-mail e senha
+  password: "",
+  confirm: "",
   website: "", // campo invisível contra robôs
 };
 
@@ -40,7 +44,7 @@ export default function SignupPage() {
   const [ministries, setMinistries] = useState<Ministry[]>([]);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
-  const [done, setDone] = useState<{ updated: boolean } | null>(null);
+  const [done, setDone] = useState<{ updated: boolean; access?: boolean; email?: string } | null>(null);
   const set = (patch: Partial<typeof EMPTY>) => setForm((f) => ({ ...f, ...patch }));
 
   useEffect(() => {
@@ -48,19 +52,28 @@ export default function SignupPage() {
   }, []);
 
   const visitor = form.relation === "visitor";
+  const access = form.create_access && !!form.relation && !visitor;
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     if (!form.relation) return setError("Diga se você é visitante, frequenta ou é membro.");
+    if (access) {
+      if (!form.email.trim()) return setError("Informe o e-mail para acessar a plataforma.");
+      if (form.password.length < 6) return setError("A senha deve ter no mínimo 6 caracteres.");
+      if (form.password !== form.confirm) return setError("As senhas não são iguais.");
+    }
     if (!form.consent) return setError("Marque que concorda com o uso dos dados pela igreja.");
     setSending(true);
     try {
-      const r = await api.post<{ updated: boolean }>("/api/public/signup", {
-        ...form,
+      const { confirm: _confirm, ...rest } = form; // a confirmação da senha não vai para o servidor
+      const r = await api.post<{ updated: boolean; access?: boolean; email?: string }>("/api/public/signup", {
+        ...rest,
+        create_access: access,
+        password: access ? form.password : undefined,
         baptized: form.baptized === "" ? null : form.baptized === "yes",
       });
-      setDone({ updated: r.updated });
+      setDone(r);
       window.scrollTo(0, 0);
     } catch (err: any) {
       setError(err.message);
@@ -80,6 +93,12 @@ export default function SignupPage() {
               ? "Que alegria ter você com a gente! 🙌 Seja muito bem-vindo(a)."
               : "Obrigado! Seus dados chegaram para a liderança da igreja. 🙏"}
           </p>
+          {done.access && (
+            <div className="rounded-lg border border-primary/40 bg-primary/5 p-4 space-y-2">
+              <p className="text-sm">Seu acesso à plataforma está pronto. Entre com <b>{done.email}</b> e a senha que você criou.</p>
+              <Button asChild className="w-full"><Link to={`/login?email=${encodeURIComponent(done.email || "")}`}>Entrar na plataforma</Link></Button>
+            </div>
+          )}
           <Button variant="outline" onClick={() => { setForm(EMPTY); setDone(null); }}>Fazer outro cadastro</Button>
         </div>
       </Shell>
@@ -123,8 +142,8 @@ export default function SignupPage() {
           </div>
         </div>
         <div className="space-y-2">
-          <Label htmlFor="email">E-mail</Label>
-          <Input id="email" type="email" autoComplete="email" value={form.email} onChange={(e) => set({ email: e.target.value })} />
+          <Label htmlFor="email">E-mail{access && " *"}</Label>
+          <Input id="email" type="email" autoComplete="email" value={form.email} onChange={(e) => set({ email: e.target.value })} required={access} />
         </div>
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-2">
@@ -206,6 +225,31 @@ export default function SignupPage() {
           <Label htmlFor="notes">Pedido de oração ou observação</Label>
           <Textarea id="notes" rows={3} value={form.notes} onChange={(e) => set({ notes: e.target.value })} />
         </div>
+
+        {form.relation && !visitor && (
+          <div className="rounded-lg border border-border p-3 space-y-3">
+            <label className="flex items-start gap-3 cursor-pointer">
+              <Checkbox checked={form.create_access} onCheckedChange={(v) => set({ create_access: !!v })} className="mt-0.5" />
+              <span className="text-sm">
+                <span className="font-medium flex items-center gap-1.5"><KeyRound className="w-3.5 h-3.5" />Quero acessar a plataforma da igreja</span>
+                <span className="block text-xs text-muted-foreground">Veja suas escalas e o checklist, os próximos eventos e inscrições, e peça oração ou visita pelo celular.</span>
+              </span>
+            </label>
+            {access && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="password">Crie uma senha *</Label>
+                  <Input id="password" type="password" autoComplete="new-password" placeholder="Mínimo 6 caracteres" value={form.password} onChange={(e) => set({ password: e.target.value })} required />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="confirm">Repita a senha *</Label>
+                  <Input id="confirm" type="password" autoComplete="new-password" value={form.confirm} onChange={(e) => set({ confirm: e.target.value })} required />
+                </div>
+                <p className="text-xs text-muted-foreground sm:col-span-2">O seu login vai ser o e-mail informado acima.</p>
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Invisível para pessoas; robôs costumam preencher */}
         <input type="text" name="website" tabIndex={-1} autoComplete="off" value={form.website} onChange={(e) => set({ website: e.target.value })} className="hidden" aria-hidden />
