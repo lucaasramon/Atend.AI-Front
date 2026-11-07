@@ -74,7 +74,6 @@ export default function RosterPage() {
   const [loading, setLoading] = useState(true);
   const [overview, setOverview] = useState<OverviewEvent[]>([]);
   const [period, setPeriod] = useState("28");
-  const [filterMinistries, setFilterMinistries] = useState<string[]>([]);
   const [members, setMembers] = useState<RosterMember[]>([]);
   const [areas, setAreas] = useState<Area[]>([]);
   const [ministries, setMinistries] = useState<Ministry[]>([]);
@@ -146,15 +145,6 @@ export default function RosterPage() {
     }
   }, [loading]);
 
-  const visibleEvents = overview.map((e) => ({
-    ...e,
-    roster: filterMinistries.length ? e.roster.filter((r) => filterMinistries.includes(r.ministry_id)) : e.roster,
-  }));
-  const totals = useMemo(() => {
-    const people = new Set(overview.flatMap((e) => e.roster.map((r) => r.member_id)));
-    const areasUsed = new Set(overview.flatMap((e) => e.roster.map((r) => r.ministry_id)));
-    return { events: overview.length, withRoster: overview.filter((e) => e.roster.length).length, people: people.size, areas: areasUsed.size };
-  }, [overview]);
 
   const saveMember = async () => {
     if (!memberForm?.name.trim()) return;
@@ -196,7 +186,7 @@ export default function RosterPage() {
     <div className="space-y-6">
       <PageHeader
         title="Escalas"
-        description="Quem serve em cada evento, em cada área, e o que cada pessoa vai fazer."
+        description="Quem serve em cada culto."
         actions={canEdit && <Button onClick={() => setBuilder({})}><Plus className="w-4 h-4 mr-2" />Criar escala</Button>}
       />
 
@@ -204,8 +194,7 @@ export default function RosterPage() {
         <TabsList className="w-full sm:w-auto">
           <TabsTrigger value="area" className="flex-1 sm:flex-none">Por área</TabsTrigger>
           <TabsTrigger value="escalas" className="flex-1 sm:flex-none">Por evento</TabsTrigger>
-          <TabsTrigger value="membros" className="flex-1 sm:flex-none">Membros ({members.length})</TabsTrigger>
-          <TabsTrigger value="funcoes" className="flex-1 sm:flex-none">Funções ({areas.length})</TabsTrigger>
+          {canEdit && <TabsTrigger value="cadastro" className="flex-1 sm:flex-none">Cadastro</TabsTrigger>}
         </TabsList>
 
         {/* ---------- Escala de uma área, por data ---------- */}
@@ -228,45 +217,21 @@ export default function RosterPage() {
 
         {/* ---------- Visão geral das escalas ---------- */}
         <TabsContent value="escalas" className="space-y-4">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            {[
-              ["Eventos no período", totals.events],
-              ["Com escala", totals.withRoster],
-              ["Pessoas escaladas", totals.people],
-              ["Áreas servindo", totals.areas],
-            ].map(([label, value]) => (
-              <div key={label as string} className="rounded-lg border border-border bg-card p-3">
-                <p className="text-2xl font-semibold">{value}</p>
-                <p className="text-xs text-muted-foreground">{label}</p>
-              </div>
-            ))}
-          </div>
+          <Select value={period} onValueChange={setPeriod}>
+            <SelectTrigger className="sm:w-56"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {PERIODS.map((p) => <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>)}
+            </SelectContent>
+          </Select>
 
-          <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
-            <Select value={period} onValueChange={setPeriod}>
-              <SelectTrigger className="sm:w-56"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {PERIODS.map((p) => <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>)}
-              </SelectContent>
-            </Select>
-            <div className="flex-1 min-w-0">
-              <ChipSelect
-                options={ministries.filter((m) => overview.some((e) => e.roster.some((r) => r.ministry_id === m.id)))}
-                value={filterMinistries}
-                onChange={setFilterMinistries}
-                empty=""
-              />
-            </div>
-          </div>
-
-          {visibleEvents.length === 0 ? (
+          {overview.length === 0 ? (
             <div className="text-center py-12 text-muted-foreground">
               <CalendarDays className="w-12 h-12 mx-auto mb-4 opacity-30" />
               <p>Nenhum evento no período</p>
             </div>
           ) : (
             <div className="space-y-3">
-              {visibleEvents.map((ev) => {
+              {overview.map((ev) => {
                 const groups = groupRoster(ev.roster);
                 const missing = ev.ministries.filter((m) => !groups.some((g) => g.ministry_id === m.id));
                 return (
@@ -283,10 +248,11 @@ export default function RosterPage() {
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="min-w-0">
                             <p className="font-medium">{ev.title}</p>
-                            <p className="text-xs text-muted-foreground">
-                              {ev.roster.length ? `${ev.roster.length} pessoa(s) em ${groups.length} área(s)` : "Sem escala ainda"}
-                              {ev.status === "pending" && " · aguardando aprovação"}
-                            </p>
+                            {(!ev.roster.length || ev.status === "pending") && (
+                              <p className="text-xs text-muted-foreground">
+                                {[!ev.roster.length && "Sem escala ainda", ev.status === "pending" && "Aguardando aprovação"].filter(Boolean).join(" · ")}
+                              </p>
+                            )}
                           </div>
                           {canEdit && (
                             <Button size="sm" variant="outline" onClick={() => setBuilder({ eventId: ev.id })}>
@@ -306,7 +272,7 @@ export default function RosterPage() {
                             <Music className="w-4 h-4 mr-1.5" />Músicas do louvor{songCounts[ev.id] ? ` (${songCounts[ev.id]})` : ""}
                           </Button>
                         )}
-                        {missing.length > 0 && (
+                        {canEdit && missing.length > 0 && (
                           <p className="text-xs text-warning" title={missing.map((m) => m.name).join(", ")}>
                             {missing.length === 1 ? "1 área do evento sem escala" : `${missing.length} áreas do evento sem escala`}:{" "}
                             {missing.slice(0, 4).map((m) => m.name).join(", ")}
@@ -322,8 +288,10 @@ export default function RosterPage() {
           )}
         </TabsContent>
 
-        {/* ---------- Membros ---------- */}
-        <TabsContent value="membros" className="space-y-4">
+        {/* ---------- Cadastro: membros e funções (quem monta escala) ---------- */}
+        <TabsContent value="cadastro" className="space-y-8">
+          <section className="space-y-4">
+          <h2 className="text-lg font-semibold">Membros ({members.length})</h2>
           <p className="text-sm text-muted-foreground">
             Todo usuário da plataforma já aparece aqui, com as suas áreas. Cadastre abaixo quem serve mas não usa o sistema.
           </p>
@@ -390,10 +358,10 @@ export default function RosterPage() {
               </div>
             ))}
           </div>
-        </TabsContent>
+          </section>
 
-        {/* ---------- Funções de serviço ---------- */}
-        <TabsContent value="funcoes" className="space-y-4">
+          <section className="space-y-4">
+          <h2 className="text-lg font-semibold">Funções ({areas.length})</h2>
           <p className="text-sm text-muted-foreground">
             Funções que aparecem como sugestão ao montar a escala (ex.: Vocal, Teclado, Câmera). Ligando um POP, quem estiver nessa função recebe o checklist dele no WhatsApp na véspera.
           </p>
@@ -447,6 +415,7 @@ export default function RosterPage() {
               </div>
             ))}
           </div>
+          </section>
         </TabsContent>
       </Tabs>
 

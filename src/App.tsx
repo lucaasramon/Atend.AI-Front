@@ -56,6 +56,7 @@ import ProjectionPage from "@/pages/ProjectionPage";
 import KidsPage from "@/pages/KidsPage";
 import CarsPage from "@/pages/CarsPage";
 import ScreenRequestsPage from "@/pages/ScreenRequestsPage";
+import NoticesPage from "@/pages/NoticesPage";
 import ScreenApprovalAlert from "@/components/ScreenApprovalAlert";
 import PaymentSuccess from "@/pages/PaymentSuccess";
 import NotFound from "@/pages/NotFound";
@@ -118,6 +119,7 @@ const App = () => (
               <Route path="/admin/pregacoes/:id" element={<AdminProtectedRoute roles={TEAM}><AdminLayout><SermonEditorPage /></AdminLayout></AdminProtectedRoute>} />
               <Route path="/pulpito/:id" element={<AdminProtectedRoute roles={TEAM}><PulpitPage /></AdminProtectedRoute>} />
               <Route path="/admin/criancas" element={<AdminProtectedRoute roles={TEAM}><AdminLayout><KidsPage /></AdminLayout></AdminProtectedRoute>} />
+              <Route path="/admin/mensagens" element={<AdminProtectedRoute><AdminLayout><NoticesPage /></AdminLayout></AdminProtectedRoute>} />
               <Route path="/admin/telao" element={<AdminProtectedRoute roles={TEAM}><AdminLayout><ScreenRequestsPage /></AdminLayout></AdminProtectedRoute>} />
               <Route path="/admin/placas" element={<AdminProtectedRoute roles={TEAM}><AdminLayout><CarsPage /></AdminLayout></AdminProtectedRoute>} />
               <Route path="/projecao/:id" element={<AdminProtectedRoute roles={TEAM}><ProjectionPage /></AdminProtectedRoute>} />

@@ -168,6 +168,18 @@ export default function ScreenApprovalAlert() {
     setPerm(await Notification.requestPermission());
   };
 
+  // O navegador só deixa pedir a permissão depois de um toque: pede sozinho no primeiro toque da pessoa da Mídia
+  // (o botão "Ativar avisos" fica só se ela fechar a janelinha sem responder)
+  useEffect(() => {
+    if (!media || perm !== "default") return;
+    const once = () => {
+      window.removeEventListener("pointerdown", once);
+      Notification.requestPermission().then(setPerm).catch(() => {});
+    };
+    window.addEventListener("pointerdown", once);
+    return () => window.removeEventListener("pointerdown", once);
+  }, [media]);
+
   if (!media) return null;
 
   // No púlpito, quem prega não é interrompido pela tela cheia: só o aviso no canto

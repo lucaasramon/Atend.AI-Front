@@ -38,11 +38,13 @@ import {
 } from "@/components/ui/alert-dialog";
 
 type Tab = "next" | "history";
+/** see_all: admin ou líder da Mídia (vê as pregações de todos os pastores) */
+type SermonList = { media_leader: boolean; see_all?: boolean; sermons: Sermon[] };
 
 export default function SermonsPage() {
   const navigate = useNavigate();
   const { toast } = useToast();
-  const [data, setData] = useState<{ media_leader: boolean; sermons: Sermon[] } | null>(null);
+  const [data, setData] = useState<SermonList | null>(null);
   const [tab, setTab] = useState<Tab>("next");
   const [search, setSearch] = useState("");
   const [creating, setCreating] = useState(false);
@@ -51,7 +53,7 @@ export default function SermonsPage() {
   const fileInput = useRef<HTMLInputElement>(null);
 
   const load = () =>
-    api.get<{ media_leader: boolean; sermons: Sermon[] }>("/api/sermons")
+    api.get<SermonList>("/api/sermons")
       .then((d) => {
         setData(d);
         // Guarda no aparelho as do próprio pastor: o púlpito abre mesmo sem internet
@@ -135,6 +137,8 @@ export default function SermonsPage() {
         description={
           data?.media_leader
             ? "Como líder da Mídia, você vê as pregações de todos os pastores para preparar a projeção."
+            : data?.see_all
+            ? "Como administrador, você vê as pregações de todos os pastores (só quem criou pode editar)."
             : "Monte o esboço da mensagem em blocos e pregue com o painel do púlpito."
         }
         actions={

@@ -30,12 +30,12 @@ import {
   Baby,
   Car,
   MonitorPlay,
+  MessagesSquare,
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { useTheme } from "@/components/ThemeProvider";
-import PageHelpBox from "@/components/PageHelpBox";
 import InstallAppButton from "@/components/InstallAppButton";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -63,6 +63,7 @@ const navItems: { path: string; label: string; icon: typeof LayoutDashboard; bad
   { path: "/admin/aprovacoes", label: "Aprovações", icon: ClipboardCheck, badge: "approvals" },
   { path: "/admin/ministerios", label: "Ministérios", icon: Church },
   { path: "/admin/usuarios", label: "Usuários", icon: UserCog },
+  { path: "/admin/mensagens", label: "Mensagens automáticas", icon: MessagesSquare },
   { path: "/admin/notifications", label: "Notificações", icon: Bell, badge: "notifications" },
   { path: "/admin/audit", label: "Auditoria", icon: ScrollText },
   { path: "/admin/health", label: "Saúde & Logs", icon: Activity },
@@ -238,7 +239,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           </div>
         </header>
         <div className="p-4 md:p-6">
-          <PageHelpBox path={location.pathname} />
           {children}
         </div>
       </main>

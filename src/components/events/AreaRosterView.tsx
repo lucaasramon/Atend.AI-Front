@@ -59,7 +59,6 @@ const store = {
 };
 
 const dayName = (d: Date) => (isToday(d) ? "Hoje" : isTomorrow(d) ? "Amanhã" : cap(format(d, "EEEE", { locale: ptBR })));
-const firstName = (n: string) => n.split(" ")[0];
 
 /** Escala de UMA área, organizada por data (e em quadro pessoas × datas para o líder) */
 export default function AreaRosterView({ events, ministries, members, userId, userMinistryIds, period, periods, onPeriod, onEdit, canEditMinistry, songCounts, onSongs }: Props) {
@@ -122,17 +121,9 @@ export default function AreaRosterView({ events, ministries, members, userId, us
       .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "pt-BR"));
   }, [members, days, areaId]);
 
-  const stats = useMemo(() => {
-    const withRoster = days.filter((d) => d.people.length).length;
-    const top = gridPeople[0];
-    return {
-      dates: days.length,
-      gaps: days.length - withRoster,
-      people: gridPeople.filter((p) => p.count > 0).length,
-      idle: gridPeople.filter((p) => p.count === 0).length,
-      top: top && top.count > 1 ? top : null,
-    };
-  }, [days, gridPeople]);
+  // Quadro (pessoas × datas) é ferramenta de quem monta a escala da área; os demais veem só as datas
+  const canGrid = canEditMinistry(areaId);
+  const view: Mode = canGrid ? mode : "dates";
 
   // Texto pronto para o grupo do WhatsApp
   const copyText = async () => {
@@ -188,7 +179,7 @@ export default function AreaRosterView({ events, ministries, members, userId, us
         <div className="rounded-xl bg-primary text-primary-foreground p-4 flex flex-col sm:flex-row sm:items-center gap-3">
           <Sparkles className="w-6 h-6 shrink-0 hidden sm:block" />
           <div className="flex-1 min-w-0">
-            <p className="font-semibold">Você está escalado em {myNext.length} data{myNext.length > 1 ? "s" : ""} na {area?.name}</p>
+            <p className="font-semibold">Você serve em {myNext.length} data{myNext.length > 1 ? "s" : ""}</p>
             <p className="text-sm opacity-90 truncate">
               {myNext.slice(0, 4).map((d) => {
                 const mine = d.people.find((p) => p.member_id === me.id);
@@ -203,17 +194,6 @@ export default function AreaRosterView({ events, ministries, members, userId, us
         </div>
       )}
 
-      {/* Resumo da área */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
-        <Stat label="Datas no período" value={stats.dates} />
-        <Stat label="Pessoas escaladas" value={stats.people} />
-        <Stat label="Datas sem escala" value={stats.gaps} warn={stats.gaps > 0} />
-        <Stat
-          label={stats.top ? `Mais escalado: ${firstName(stats.top.name)}` : "Ainda não serviram"}
-          value={stats.top ? `${stats.top.count}×` : stats.idle}
-        />
-      </div>
-
       {/* Controles */}
       <div className="flex flex-col sm:flex-row gap-2 sm:items-center sm:justify-between">
         <div className="flex gap-2">
@@ -221,6 +201,7 @@ export default function AreaRosterView({ events, ministries, members, userId, us
             <SelectTrigger className="w-52"><SelectValue /></SelectTrigger>
             <SelectContent>{periods.map((p) => <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>)}</SelectContent>
           </Select>
+          {canGrid && (
           <div className="inline-flex rounded-md border border-border p-0.5 bg-muted">
             <button onClick={() => setMode("dates")} className={`inline-flex items-center gap-1.5 rounded px-3 text-sm ${mode === "dates" ? "bg-primary text-primary-foreground font-medium" : "text-muted-foreground"}`}>
               <ListOrdered className="w-4 h-4" />Datas
@@ -229,13 +210,14 @@ export default function AreaRosterView({ events, ministries, members, userId, us
               <LayoutGrid className="w-4 h-4" />Quadro
             </button>
           </div>
+          )}
         </div>
-        <Button variant="outline" size="sm" onClick={copyText} disabled={!days.length}><Copy className="w-4 h-4 mr-2" />Copiar escala para o WhatsApp</Button>
+        <Button variant="outline" size="sm" onClick={copyText} disabled={!days.length}><Copy className="w-4 h-4 mr-2" />Copiar para o WhatsApp</Button>
       </div>
 
       {days.length === 0 ? (
         <p className="text-sm text-muted-foreground text-center py-10">Nenhuma data com {area?.name} no período.</p>
-      ) : mode === "dates" ? (
+      ) : view === "dates" ? (
         /* ---------- Datas: um cartão por dia ---------- */
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {shown.map((d) => {
@@ -359,15 +341,6 @@ export default function AreaRosterView({ events, ministries, members, userId, us
           </p>
         </div>
       )}
-    </div>
-  );
-}
-
-function Stat({ label, value, warn }: { label: string; value: number | string; warn?: boolean }) {
-  return (
-    <div className={`rounded-lg border p-3 ${warn ? "border-warning/40 bg-warning/10" : "border-border bg-card"}`}>
-      <p className={`text-2xl font-semibold ${warn ? "text-warning" : ""}`}>{value}</p>
-      <p className="text-xs text-muted-foreground truncate">{label}</p>
     </div>
   );
 }
