@@ -1,7 +1,7 @@
 /**
  * Placa no telão: tela feita para ser muito simples.
  * Escreve a placa → vê exatamente o que vai aparecer → toca em "Enviar para o telão" → a Mídia aprova.
- * Quem usa: quem está na escala do dia e o admin.
+ * Quem usa: quem está escalado no Estacionamento no dia e o admin.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Car, Clock, Loader2, MonitorOff, MonitorPlay, RotateCcw, X } from "lucide-react";

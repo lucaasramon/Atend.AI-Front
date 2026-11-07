@@ -35,7 +35,7 @@ interface TeamUser {
 
 const COLORS = ["#2563eb", "#16a34a", "#dc2626", "#9333ea", "#ea580c", "#0891b2", "#ca8a04", "#db2777"];
 const NONE = "none";
-const emptyForm = { name: "", group_jid: "", leader_id: "", pastor_id: "", color: COLORS[0], is_media: false, is_kids: false, is_worship: false };
+const emptyForm = { name: "", group_jid: "", leader_id: "", pastor_id: "", color: COLORS[0], is_media: false, is_kids: false, is_worship: false, is_parking: false };
 
 export default function MinistriesPage() {
   const { toast } = useToast();
@@ -82,6 +82,7 @@ export default function MinistriesPage() {
       is_media: m.is_media,
       is_kids: !!m.is_kids,
       is_worship: !!m.is_worship,
+      is_parking: !!m.is_parking,
     });
     setFormOpen(true);
   };
@@ -169,6 +170,7 @@ export default function MinistriesPage() {
                   {m.is_media && <Badge variant="secondary">Mídia</Badge>}
                   {m.is_kids && <Badge variant="secondary">Crianças</Badge>}
                   {m.is_worship && <Badge variant="secondary">Louvor</Badge>}
+                  {m.is_parking && <Badge variant="secondary">Estacionamento</Badge>}
                 </div>
                 <div className="flex gap-1">
                   <Button size="icon" variant="ghost" title="Editar" onClick={() => openEdit(m)}><Pencil className="w-4 h-4" /></Button>
@@ -246,6 +248,13 @@ export default function MinistriesPage() {
                 <p className="text-xs text-muted-foreground">Quem é desta área escolhe as músicas do culto na escala; elas vão para o Holyrics</p>
               </div>
               <Switch checked={form.is_worship} onCheckedChange={(v) => setForm({ ...form, is_worship: v })} />
+            </div>
+            <div className="flex items-center justify-between rounded-md border border-border p-3">
+              <div>
+                <p className="text-sm font-medium">É a área do Estacionamento</p>
+                <p className="text-xs text-muted-foreground">Quem está escalado nesta área no dia usa a tela Placa no telão</p>
+              </div>
+              <Switch checked={form.is_parking} onCheckedChange={(v) => setForm({ ...form, is_parking: v })} />
             </div>
             <p className="text-xs text-muted-foreground">
               Líder e pastor são escolhidos entre os usuários cadastrados em <b>Usuários</b>, e precisam de WhatsApp para receber os avisos.

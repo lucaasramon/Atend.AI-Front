@@ -1,4 +1,4 @@
-// Placa de carro no telão: quem está na escala do dia escreve a placa e ela aparece no aviso do Holyrics
+// Placa de carro no telão: quem está escalado no Estacionamento no dia escreve a placa (a Mídia aprova)
 import { api } from "@/lib/api";
 import type { ScreenRequest } from "@/lib/screen";
 

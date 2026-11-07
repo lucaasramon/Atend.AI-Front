@@ -126,6 +126,7 @@ export interface Ministry extends EventMinistry {
   is_media: boolean;
   is_kids?: boolean;
   is_worship?: boolean;
+  is_parking?: boolean;
 }
 
 export interface Location extends EventLocation {
