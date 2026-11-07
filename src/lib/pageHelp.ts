@@ -82,14 +82,43 @@ const HELP: Record<string, PageHelp> = {
       "A escala também aparece ao abrir o evento na Agenda e no Calendário",
     ],
   },
+  "/admin/telao": {
+    purpose: "Tudo o que vai para o telão pela plataforma (sala infantil, placa de carro, frase da pregação) espera alguém da Mídia aprovar.",
+    who: "Quem é da área Mídia.",
+    actions: [
+      "Quando chega um pedido, ele aparece em tela cheia, com som, em qualquer tela: Aprovar e mostrar ou Recusar",
+      "Ative os avisos do telão neste aparelho para receber a notificação mesmo com a plataforma em outra aba",
+      "Pedido sem resposta em 5 minutos expira; aqui fica o histórico do dia",
+    ],
+  },
+  "/admin/placas": {
+    purpose: "Chamar o dono de um carro pelo telão: escreva a placa e ela aparece no aviso do telão por 1 minuto.",
+    who: "Administrador e quem está na escala de hoje.",
+    actions: [
+      "Escrever a placa (ABC-1234 ou ABC1D23) e tocar em Mostrar no telão",
+      "Tirar do telão antes do tempo, se o dono já apareceu",
+      "Chamar de novo uma placa chamada hoje",
+    ],
+  },
+  "/admin/criancas": {
+    purpose: "Sala das crianças: cada criança do culto recebe um código simples. Para chamar o responsável, o telão mostra só o código, nunca o nome.",
+    who: "Administrador e quem é da área Crianças (marcada em Ministérios).",
+    actions: [
+      "Escolher o culto ou evento",
+      "Escrever o nome da criança e tocar em Adicionar: o código sai sozinho (1, 2, 3...) ou você escolhe",
+      "Chamar o responsável no telão pelo código; o aviso some sozinho em 1 minuto",
+    ],
+  },
   "/admin/pregacoes": {
     purpose:
       "Esboço das pregações em blocos (introdução, pontos, ilustração, apelo) com versículos e tempo de cada parte, e o painel do púlpito para pregar pelo celular ou tablet.",
     who: "Cada pastor vê e edita as suas pregações. O líder da Mídia vê as de todos (só leitura) para preparar a projeção.",
     actions: [
       "Criar a pregação e ligar ao culto da Agenda",
+      "Importar arquivo (PDF, Word, PowerPoint, foto do esboço...): a IA monta os blocos. Para ela achar as frases do telão, escreva \"TELÃO:\" antes da frase ou use marca-texto; confira tudo antes do culto",
       "Em cada bloco: texto principal, versículos (cole o texto), frases para a projeção, anotações e minutos planejados",
       "Projeção: abre versículos e frases em tela cheia, um por slide, para o telão (setas/espaço passam, B deixa a tela preta)",
+      "Telão (Holyrics): no púlpito, toque numa frase para ela aparecer no telão; \"Tirar do telão\" remove",
       "Púlpito: tela sempre acesa, letras grandes, toque nas laterais para passar de bloco, relógio do bloco e total",
       "Funciona sem internet: abra a pregação uma vez com internet antes do culto",
       "Histórico: quando e quanto tempo levou cada pregação",

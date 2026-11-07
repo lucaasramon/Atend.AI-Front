@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { BookOpen, CalendarDays, Clock, Eye, Loader2, MonitorPlay, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { BookOpen, CalendarDays, Clock, Eye, FileUp, Loader2, MonitorPlay, Pencil, Plus, Search, Sparkles, Trash2 } from "lucide-react";
 import { api } from "@/lib/api";
 import { cap } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
@@ -12,6 +12,9 @@ import {
   clearPreached,
   clock,
   defaultBlocks,
+  IMPORT_ACCEPT,
+  IMPORT_MAX_MB,
+  importSermonFile,
   minutesLabel,
   pendingPreached,
   plannedMinutes,
@@ -44,6 +47,8 @@ export default function SermonsPage() {
   const [search, setSearch] = useState("");
   const [creating, setCreating] = useState(false);
   const [toDelete, setToDelete] = useState<Sermon | null>(null);
+  const [importing, setImporting] = useState<string | null>(null); // nome do arquivo sendo lido pela IA
+  const fileInput = useRef<HTMLInputElement>(null);
 
   const load = () =>
     api.get<{ media_leader: boolean; sermons: Sermon[] }>("/api/sermons")
@@ -91,6 +96,22 @@ export default function SermonsPage() {
     }
   };
 
+  // A IA lê o arquivo e cria a pregação em blocos; abre no editor para conferir
+  const importFile = async (file?: File) => {
+    if (!file) return;
+    setImporting(file.name);
+    try {
+      const { sermon, summary } = await importSermonFile(file);
+      cacheSermon(sermon);
+      navigate(`/admin/pregacoes/${sermon.id}`, { state: { imported: summary } });
+    } catch (e) {
+      toast({ title: "Não foi possível importar", description: (e as Error).message, variant: "destructive" });
+      setImporting(null);
+    } finally {
+      if (fileInput.current) fileInput.current.value = "";
+    }
+  };
+
   const remove = async () => {
     if (!toDelete) return;
     try {
@@ -117,11 +138,36 @@ export default function SermonsPage() {
             : "Monte o esboço da mensagem em blocos e pregue com o painel do púlpito."
         }
         actions={
-          <Button onClick={create} disabled={creating}>
-            {creating ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Plus className="w-4 h-4 mr-2" />}Nova pregação
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <input ref={fileInput} type="file" accept={IMPORT_ACCEPT} className="hidden" onChange={(e) => importFile(e.target.files?.[0])} />
+            <Button
+              variant="outline"
+              disabled={!!importing || creating}
+              title={`PDF, Word, LibreOffice, PowerPoint, TXT ou foto do esboço (até ${IMPORT_MAX_MB} MB)`}
+              onClick={() => fileInput.current?.click()}
+            >
+              <FileUp className="w-4 h-4 mr-2" />Importar arquivo
+            </Button>
+            <Button onClick={create} disabled={creating || !!importing}>
+              {creating ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Plus className="w-4 h-4 mr-2" />}Nova pregação
+            </Button>
+          </div>
         }
       />
+
+      {importing && (
+        <Card className="border-primary/40">
+          <CardContent className="p-4 flex items-start gap-3">
+            <Loader2 className="w-5 h-5 animate-spin text-primary shrink-0 mt-0.5" />
+            <div className="text-sm">
+              <p className="font-medium flex items-center gap-1.5"><Sparkles className="w-4 h-4 text-primary" />A IA está lendo "{importing}"…</p>
+              <p className="text-muted-foreground">
+                Ela monta os blocos, os versículos e as frases que você marcou para o telão. Pode levar até 1 minuto; não feche esta tela.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       <div className="flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
         <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)}>

@@ -9,6 +9,12 @@ export interface AuthUser {
   church_role?: string | null;
   /** Áreas (ministérios) do usuário: só cria/edita eventos delas */
   ministry_ids?: string[];
+  /** Sala das crianças: admin ou quem é da área "Crianças" */
+  kids_access?: boolean;
+  /** Placa no telão: admin ou quem está na escala de hoje */
+  cars_access?: boolean;
+  /** Mídia: aprova o que vai para o telão */
+  media_access?: boolean;
 }
 
 interface AuthContextType {

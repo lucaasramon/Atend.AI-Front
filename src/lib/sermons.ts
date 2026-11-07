@@ -1,4 +1,5 @@
 // Pregações: esboço em blocos e painel do púlpito
+import { api } from "@/lib/api";
 
 export type BlockKind = "intro" | "point" | "illustration" | "appeal" | "conclusion" | "free";
 
@@ -72,6 +73,42 @@ export interface Sermon {
   created_at: string;
   updated_at: string;
   can_edit: boolean;
+  /** Telão (Holyrics) configurado no servidor: as frases podem ir direto para a projeção */
+  screen_enabled?: boolean;
+}
+
+// ---------- Importar pregação de um arquivo (a IA monta os blocos) ----------
+
+/** Tipos aceitos no seletor de arquivo */
+export const IMPORT_ACCEPT =
+  ".pdf,.doc,.docx,.odt,.odp,.pptx,.rtf,.txt,.md,.htm,.html,.png,.jpg,.jpeg,.webp,.heic,.heif,application/pdf,image/*";
+export const IMPORT_MAX_MB = 15;
+
+export interface ImportSummary {
+  blocks: number;
+  verses: number;
+  phrases: number;
+  /** Como o autor marcou as frases do telão no arquivo (dito pela IA) */
+  projection_markers: string;
+  /** Frases que a IA sugeriu mas não estavam escritas no arquivo (descartadas) */
+  dropped_phrases: number;
+  /** Nome do arquivo importado (preenchido na tela) */
+  filename?: string;
+}
+
+const fileBase64 = (file: File) =>
+  new Promise<string>((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).replace(/^data:[^,]*,/, ""));
+    r.onerror = () => reject(new Error("Não foi possível ler o arquivo"));
+    r.readAsDataURL(file);
+  });
+
+export async function importSermonFile(file: File): Promise<{ sermon: Sermon; summary: ImportSummary }> {
+  if (file.size > IMPORT_MAX_MB * 1024 * 1024) throw new Error(`Arquivo grande demais (máximo ${IMPORT_MAX_MB} MB)`);
+  const data = await fileBase64(file);
+  const r = await api.post<{ sermon: Sermon; summary: ImportSummary }>("/api/sermons/import", { filename: file.name, data });
+  return { ...r, summary: { ...r.summary, filename: file.name } };
 }
 
 export const newBlockId = () => Math.random().toString(36).slice(2, 10);

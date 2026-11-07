@@ -116,7 +116,7 @@ export default function ClientOnboarding() {
         support_requested_at: new Date().toISOString(),
       };
 
-      await api.patch("/api/profiles/me", { onboarding_data: updatedData });
+      await api.patch("/api/profiles/me/onboarding", { onboarding_data: updatedData });
 
       toast({
         title: "Solicitação enviada! 🎉",

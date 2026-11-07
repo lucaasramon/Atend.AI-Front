@@ -34,7 +34,7 @@ const editSchema = z.object({
   email: z.string().email("Email inválido"),
   name: z.string().trim().min(2, "Nome deve ter pelo menos 2 caracteres").max(100),
   company: z.string().trim().min(2, "Empresa deve ter pelo menos 2 caracteres").max(100),
-  phone: z.string().trim().min(10, "Telefone inválido").max(20),
+  phone: z.string().trim().min(10, "Telefone inválido").max(20).optional().or(z.literal("")),
   plan: z.string().min(1, "Selecione um plano"),
   instanceName: z.string().trim()
     .max(50)
@@ -230,24 +230,27 @@ export default function NewClientDialog({ open, onOpenChange, onClientCreated, e
           instance_name: instanceName || undefined,
         });
 
-        // 2. Se tem instance_name: provisiona/sincroniza no Evolution + n8n
+        onClientCreated();
+        toast.success(`${data.company} atualizado com sucesso!`);
+        setSubmitting(false);
+
+        // 2. Se tem instance_name: provisiona no Evolution + n8n e carrega QR
         if (instanceName) {
+          setActiveTab("automation");
+          setProvisioning(true);
           try {
-            // provision faz upsert — cria se não existir, atualiza se existir
             await api.post(`/api/evolution/provision/${editingProfile.id}`, {
               instance_name: instanceName,
               system_prompt: data.systemPrompt || undefined,
             });
-            toast.success(`${data.company} atualizado e sincronizado com o n8n!`);
+            await loadQrCode(instanceName);
           } catch (e: any) {
-            toast.warning(`Dados salvos, mas falha na sincronização com n8n: ${e.message}`);
+            toast.warning(`Dados salvos, mas falha na sincronização: ${e.message}`);
+          } finally {
+            setProvisioning(false);
           }
-        } else {
-          toast.success(`${data.company} atualizado com sucesso!`);
         }
-
-        onClientCreated();
-        setActiveTab("automation");
+        return; // evita o setSubmitting(false) do finally externo
       } else {
         const result = await api.post<{ id: string; email: string; temp_password: string }>(
           "/api/auth/create-client",
@@ -399,7 +402,13 @@ export default function NewClientDialog({ open, onOpenChange, onClientCreated, e
         </DialogHeader>
 
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <form onSubmit={form.handleSubmit(onSubmit, (errors) => {
+            const infoFields = ["email", "name", "company", "phone", "plan", "instanceName"];
+            const aiFields = ["systemPrompt", "varEmpresa", "varHorario", "varTransbordo"];
+            if (infoFields.some((f) => errors[f as keyof typeof errors])) setActiveTab("info");
+            else if (aiFields.some((f) => errors[f as keyof typeof errors])) setActiveTab("ai");
+            else setActiveTab("automation");
+          })} className="space-y-4">
             <Tabs value={activeTab} onValueChange={setActiveTab}>
               <TabsList className="w-full bg-muted/30">
                 {tabs.map((t) => (
@@ -422,7 +431,7 @@ export default function NewClientDialog({ open, onOpenChange, onClientCreated, e
                     <FormMessage />
                   </FormItem>
                 )} />
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <FormField control={form.control} name="name" render={({ field }) => (
                     <FormItem>
                       <FormLabel className="text-muted-foreground text-xs">Nome do responsável</FormLabel>
@@ -486,7 +495,7 @@ export default function NewClientDialog({ open, onOpenChange, onClientCreated, e
                     <FormMessage />
                   </FormItem>
                 )} />
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <FormField control={form.control} name="varEmpresa" render={({ field }) => (
                     <FormItem>
                       <FormLabel className="text-muted-foreground text-xs">Nome da empresa (variável)</FormLabel>

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { format, isToday, isTomorrow } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { AlertTriangle, CalendarDays, Copy, LayoutGrid, ListOrdered, Sparkles, UserPlus, Users } from "lucide-react";
+import { AlertTriangle, CalendarDays, Copy, LayoutGrid, ListOrdered, Music, Sparkles, UserPlus, Users } from "lucide-react";
 import { cap } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { Ministry, RosterEntry } from "@/lib/events";
@@ -32,6 +32,9 @@ interface Props {
   /** Abre o modal de escala já no evento e na área */
   onEdit?: (eventId: string, ministryId: string) => void;
   canEditMinistry: (id: string) => boolean;
+  /** Louvor: quantas músicas cada culto tem e abrir a lista de músicas */
+  songCounts?: Record<string, number>;
+  onSongs?: (eventId: string) => void;
 }
 
 type Mode = "dates" | "grid";
@@ -59,7 +62,7 @@ const dayName = (d: Date) => (isToday(d) ? "Hoje" : isTomorrow(d) ? "Amanhã" : 
 const firstName = (n: string) => n.split(" ")[0];
 
 /** Escala de UMA área, organizada por data (e em quadro pessoas × datas para o líder) */
-export default function AreaRosterView({ events, ministries, members, userId, userMinistryIds, period, periods, onPeriod, onEdit, canEditMinistry }: Props) {
+export default function AreaRosterView({ events, ministries, members, userId, userMinistryIds, period, periods, onPeriod, onEdit, canEditMinistry, songCounts, onSongs }: Props) {
   const { toast } = useToast();
 
   // Áreas com algo no período (escala ou evento da área); a da pessoa primeiro
@@ -269,6 +272,14 @@ export default function AreaRosterView({ events, ministries, members, userId, us
                     })
                   )}
                 </div>
+                {area?.is_worship && onSongs && (
+                  <button
+                    onClick={() => onSongs(d.id)}
+                    className="border-t border-border px-4 py-2 text-xs font-medium text-left hover:bg-muted flex items-center gap-1.5 text-primary"
+                  >
+                    <Music className="w-3.5 h-3.5" />Músicas do louvor{songCounts?.[d.id] ? ` (${songCounts[d.id]})` : ""}
+                  </button>
+                )}
                 {onEdit && canEditMinistry(areaId) && (
                   <button
                     onClick={() => onEdit(d.id, areaId)}

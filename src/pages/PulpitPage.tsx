@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ChevronLeft, ChevronRight, Lock, Minus, Pause, Play, Plus, Square, Sun, SunDim, Unlock, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Clock, Loader2, Lock, Minus, MonitorOff, MonitorPlay, Pause, Play, Plus, Square, Sun, SunDim, Unlock, X } from "lucide-react";
 import { api } from "@/lib/api";
+import { clearScreen, screenErrorMessage, showOnScreen } from "@/lib/holyrics";
+import { requestStatusText, screenApi } from "@/lib/screen";
 import { useToast } from "@/hooks/use-toast";
 import {
   BLOCK_COLOR,
@@ -59,6 +61,11 @@ export default function PulpitPage() {
   const [awake, setAwake] = useState<"on" | "off" | "unsupported">("off");
   const [ending, setEnding] = useState(false);
   const [confirmExit, setConfirmExit] = useState(false);
+  // Telão (Holyrics): o que está projetado agora, o que está indo e o último erro
+  const [onScreen, setOnScreen] = useState<string | null>(null);
+  const [sending, setSending] = useState<string | null>(null); // frase indo, ou "" quando está tirando
+  const [screenError, setScreenError] = useState("");
+  const [waiting, setWaiting] = useState<{ id: string; text: string } | null>(null); // frase esperando a Mídia aprovar
   const lastNav = useRef(0);
   const lastTick = useRef(Date.now());
   const holdTimer = useRef<number>();
@@ -205,6 +212,52 @@ export default function PulpitPage() {
     navigate(`/admin/pregacoes/${sermon.id}`);
   };
 
+  const sendToScreen = async (text: string) => {
+    if (!sermon || sending !== null || onScreen === text) return;
+    setSending(text);
+    setScreenError("");
+    try {
+      const r = await showOnScreen(sermon.id, text);
+      setWaiting({ id: r.request.id, text });
+    } catch (e) {
+      setScreenError(screenErrorMessage(e));
+    } finally {
+      setSending(null);
+    }
+  };
+
+  const takeOffScreen = async () => {
+    if (!sermon || sending !== null) return;
+    setSending("");
+    setScreenError("");
+    try {
+      await clearScreen(sermon.id); // também cancela a frase que ainda espera a Mídia
+      setOnScreen(null);
+      setWaiting(null);
+    } catch (e) {
+      setScreenError(screenErrorMessage(e));
+    } finally {
+      setSending(null);
+    }
+  };
+
+  // Esperando a Mídia: confere a cada 2 s; aprovou → "No telão agora"; senão mostra o motivo
+  useEffect(() => {
+    if (!waiting) return;
+    const t = window.setInterval(async () => {
+      try {
+        const r = await screenApi.get(waiting.id);
+        if (r.status === "pending") return;
+        if (r.status === "approved") setOnScreen(waiting.text);
+        else if (r.status !== "cancelled") setScreenError(requestStatusText(r));
+        setWaiting(null);
+      } catch {
+        /* sem internet: tenta de novo */
+      }
+    }, 2000);
+    return () => window.clearInterval(t);
+  }, [waiting]);
+
   const exit = () => {
     document.exitFullscreen?.().catch(() => {});
     navigate("/admin/pregacoes");
@@ -232,6 +285,7 @@ export default function PulpitPage() {
   const totalSec = Object.values(times).reduce((a, b) => a + b, 0);
   const totalPlanned = plannedMinutes(blocks) * 60;
   const next = blocks[idx + 1];
+  const screen = !!sermon.screen_enabled && blocks.some((b) => (b.phrases || []).some((p) => p.trim()));
 
   return (
     <div className="fixed inset-0 bg-black text-white flex flex-col select-none" style={{ colorScheme: "dark" }}>
@@ -254,6 +308,49 @@ export default function PulpitPage() {
         <button className="p-2 rounded-md hover:bg-white/10" title="Aumentar letra" onClick={() => setFont((f) => Math.min(60, f + 2))}><Plus className="w-5 h-5" /></button>
         <button className="p-2 rounded-md hover:bg-white/10" title="Travar a tela" onClick={() => setLocked(true)}><Lock className="w-5 h-5" /></button>
       </div>
+
+      {/* Telão: sempre diz o que está projetado agora */}
+      {screen && (
+        <div className={`px-3 sm:px-5 py-2 border-b shrink-0 flex items-center gap-3 ${onScreen ? "bg-emerald-500/15 border-emerald-400/30" : "border-white/10"}`}>
+          {onScreen ? <MonitorPlay className="w-5 h-5 text-emerald-400 shrink-0" /> : <MonitorOff className="w-5 h-5 text-white/40 shrink-0" />}
+          <div className="min-w-0 flex-1">
+            {onScreen ? (
+              <>
+                <p className="text-[11px] uppercase tracking-widest font-semibold text-emerald-400">No telão agora</p>
+                <p className="text-sm font-medium truncate">“{onScreen}”</p>
+              </>
+            ) : (
+              <>
+                <p className="text-[11px] uppercase tracking-widest font-semibold text-white/50">Telão livre</p>
+                <p className="text-sm text-white/60 truncate">Toque numa frase: a Mídia aprova e ela aparece no telão</p>
+              </>
+            )}
+            {screenError && <p className="text-xs text-red-400 mt-0.5">{screenError}</p>}
+          </div>
+          {(onScreen || waiting) && (
+            <Button
+              size="lg"
+              variant="outline"
+              className="shrink-0 bg-transparent text-white border-white/30 hover:bg-white/10 hover:text-white"
+              disabled={sending !== null}
+              onClick={(e) => { e.currentTarget.blur(); takeOffScreen(); }}
+            >
+              {sending === "" ? <Loader2 className="w-5 h-5 mr-2 animate-spin" /> : <MonitorOff className="w-5 h-5 mr-2" />}
+              {onScreen ? "Tirar do telão" : "Cancelar"}
+            </Button>
+          )}
+        </div>
+      )}
+      {/* Frase esperando a Mídia aprovar */}
+      {screen && waiting && (
+        <div className="px-3 sm:px-5 py-2 border-b border-sky-400/30 bg-sky-500/15 shrink-0 flex items-center gap-3">
+          <Clock className="w-5 h-5 text-sky-300 shrink-0 animate-pulse" />
+          <div className="min-w-0 flex-1">
+            <p className="text-[11px] uppercase tracking-widest font-semibold text-sky-300">Esperando a Mídia aprovar</p>
+            <p className="text-sm font-medium truncate">“{waiting.text}”</p>
+          </div>
+        </div>
+      )}
 
       {/* Relógios */}
       <div className="px-3 sm:px-5 py-2 space-y-2 border-b border-white/10 shrink-0">
@@ -301,12 +398,39 @@ export default function PulpitPage() {
                   {v.text && <p className="leading-relaxed text-white/90">{v.text}</p>}
                 </div>
               ))}
-              {(block.phrases || []).filter((p) => p.trim()).map((p, i) => (
-                <div key={`ph${i}`} className="rounded-lg bg-white/5 border border-white/15 p-[0.6em]">
-                  <p className="text-[0.5em] uppercase tracking-widest text-amber-300/80 font-semibold mb-[0.3em]">No telão</p>
-                  <p className="font-semibold leading-snug">“{p}”</p>
-                </div>
-              ))}
+              {(block.phrases || []).filter((p) => p.trim()).map((p, i) => {
+                const text = p.trim();
+                if (!screen) {
+                  return (
+                    <div key={`ph${i}`} className="rounded-lg bg-white/5 border border-white/15 p-[0.6em]">
+                      <p className="text-[0.5em] uppercase tracking-widest text-amber-300/80 font-semibold mb-[0.3em]">Frase para o telão</p>
+                      <p className="font-semibold leading-snug">“{p}”</p>
+                    </div>
+                  );
+                }
+                const showing = onScreen === text;
+                const going = sending === text;
+                const asked = waiting?.text === text && !showing;
+                return (
+                  // Cartão no formato do telão: o pastor vê exatamente o que vai aparecer
+                  <button
+                    key={`ph${i}`}
+                    className={`w-full text-left rounded-xl border-2 overflow-hidden transition-colors disabled:cursor-default ${showing ? "border-emerald-400 bg-emerald-500/10" : asked ? "border-dashed border-sky-400 bg-sky-500/10" : "border-white/20 active:bg-white/10"}`}
+                    disabled={showing || asked || sending !== null}
+                    onClick={(e) => { e.currentTarget.blur(); sendToScreen(text); }}
+                  >
+                    <div className="bg-black aspect-[16/6] flex items-center justify-center px-[0.8em] py-[0.5em]">
+                      <p className="font-semibold leading-snug text-center">{p}</p>
+                    </div>
+                    <div className={`flex items-center gap-[0.4em] px-[0.6em] py-[0.35em] text-[0.55em] font-semibold uppercase tracking-wider ${showing ? "bg-emerald-500 text-black" : asked ? "bg-sky-500 text-black" : "bg-white/10 text-white/80"}`}>
+                      {showing ? <><Check className="w-[1.3em] h-[1.3em]" />No telão agora</>
+                        : going ? <><Loader2 className="w-[1.3em] h-[1.3em] animate-spin" />Enviando para a Mídia…</>
+                        : asked ? <><Clock className="w-[1.3em] h-[1.3em] animate-pulse" />Esperando a Mídia aprovar…</>
+                        : <><MonitorPlay className="w-[1.3em] h-[1.3em]" />Toque para mostrar no telão</>}
+                    </div>
+                  </button>
+                );
+              })}
               {block.notes && (
                 <p className="text-[0.7em] text-white/60 whitespace-pre-line rounded-lg border border-dashed border-white/20 p-[0.8em]">{block.notes}</p>
               )}

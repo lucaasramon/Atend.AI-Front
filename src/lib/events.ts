@@ -124,6 +124,8 @@ export interface Ministry extends EventMinistry {
   leader_name: string | null;
   pastor_name: string | null;
   is_media: boolean;
+  is_kids?: boolean;
+  is_worship?: boolean;
 }
 
 export interface Location extends EventLocation {

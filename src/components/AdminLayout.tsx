@@ -27,6 +27,9 @@ import {
   BookOpen,
   House,
   CircleUserRound,
+  Baby,
+  Car,
+  MonitorPlay,
 } from "lucide-react";
 import { api } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
@@ -39,7 +42,7 @@ import { useAuth } from "@/contexts/AuthContext";
 type BadgeKey = "notifications" | "approvals" | "people";
 
 // team: também aparece para os perfis "agenda" e "viewer"; editors: só admin e agenda; member: também para o perfil "member"
-const navItems: { path: string; label: string; icon: typeof LayoutDashboard; badge?: BadgeKey; team?: boolean; editors?: boolean; member?: boolean }[] = [
+const navItems: { path: string; label: string; icon: typeof LayoutDashboard; badge?: BadgeKey; team?: boolean; editors?: boolean; member?: boolean; kids?: boolean; cars?: boolean; media?: boolean }[] = [
   // Ocultos por enquanto (atendimento por IA):
   // { path: "/admin", label: "Dashboard", icon: LayoutDashboard },
   // { path: "/admin/clients", label: "Clientes", icon: Users },
@@ -51,6 +54,9 @@ const navItems: { path: string; label: string; icon: typeof LayoutDashboard; bad
   { path: "/admin/escalas", label: "Escalas", icon: UsersRound, team: true },
   { path: "/admin/midia", label: "Mídia", icon: Clapperboard, team: true },
   { path: "/admin/pregacoes", label: "Pregações", icon: BookOpen, team: true },
+  { path: "/admin/criancas", label: "Crianças", icon: Baby, kids: true },
+  { path: "/admin/placas", label: "Placa no telão", icon: Car, cars: true },
+  { path: "/admin/telao", label: "Telão (aprovar)", icon: MonitorPlay, media: true },
   { path: "/admin/inscricoes", label: "Inscrições", icon: ClipboardPen, editors: true },
   { path: "/admin/cadastros", label: "Cadastros", icon: UserPlus, badge: "people" },
   { path: "/admin/confirmacoes", label: "Confirmações", icon: Eye },
@@ -78,7 +84,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     ? navItems
     : user?.role === "member"
       ? navItems.filter((item) => item.member)
-      : navItems.filter((item) => item.team || (item.editors && user?.role === "agenda"));
+      : navItems.filter((item) => item.team || (item.editors && user?.role === "agenda") || (item.kids && user?.kids_access) || (item.cars && user?.cars_access) || (item.media && user?.media_access));
   const current = visibleItems.find(
     (i) => location.pathname === i.path || (i.path !== "/admin" && location.pathname.startsWith(i.path))
   );

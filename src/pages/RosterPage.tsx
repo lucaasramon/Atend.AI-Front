@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { addDays, format, isToday, isTomorrow } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { CalendarDays, Check, Loader2, Pencil, Plus, Trash2, UserPlus, X } from "lucide-react";
+import { CalendarDays, Check, Loader2, Music, Pencil, Plus, Trash2, UserPlus, X } from "lucide-react";
 import { api } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
@@ -19,6 +19,8 @@ import RosterGroups from "@/components/events/RosterGroups";
 import AreaRosterView from "@/components/events/AreaRosterView";
 import RosterBuilderDialog, { RosterMember, ServiceFunction } from "@/components/events/RosterBuilderDialog";
 import PageHeader from "@/components/PageHeader";
+import WorshipSongsDialog from "@/components/events/WorshipSongsDialog";
+import { worshipApi } from "@/lib/worship";
 
 interface OverviewEvent {
   id: string;
@@ -80,6 +82,8 @@ export default function RosterPage() {
   const [upcoming, setUpcoming] = useState<{ id: string; title: string; starts_at: string }[]>([]);
 
   const [builder, setBuilder] = useState<{ eventId?: string; ministryId?: string } | null>(null);
+  const [songsEvent, setSongsEvent] = useState<string | null>(null); // músicas do louvor abertas
+  const [songCounts, setSongCounts] = useState<Record<string, number>>({});
   const [memberForm, setMemberForm] = useState<{ id?: string; name: string; whatsapp: string; ministry_ids: string[] } | null>(null);
   const [areaForm, setAreaForm] = useState<{ id?: string; ministry_id: string; name: string; pop_id: string } | null>(null);
 
@@ -119,6 +123,18 @@ export default function RosterPage() {
   useEffect(() => {
     loadOverview().catch(() => setOverview([]));
   }, [period]);
+
+  // Louvor: cultos com o ministério de Louvor (na escala ou no evento) e quantas músicas cada um tem
+  const worshipIds = useMemo(() => new Set(ministries.filter((m) => m.is_worship).map((m) => m.id)), [ministries]);
+  const hasWorship = (e: OverviewEvent) => e.roster.some((r) => worshipIds.has(r.ministry_id)) || e.ministries.some((m) => worshipIds.has(m.id));
+  useEffect(() => {
+    if (!worshipIds.size) return;
+    const ids = overview.filter(hasWorship).map((e) => e.id);
+    worshipApi
+      .summary(ids)
+      .then((rows) => setSongCounts(Object.fromEntries(rows.map((r) => [r.event_id, r.count]))))
+      .catch(() => {});
+  }, [overview, worshipIds]);
 
   // Link vindo da Agenda/Calendário: /admin/escalas?event=ID abre o modal desse evento
   useEffect(() => {
@@ -205,6 +221,8 @@ export default function RosterPage() {
             onPeriod={setPeriod}
             onEdit={canEdit ? (eventId, ministryId) => setBuilder({ eventId, ministryId }) : undefined}
             canEditMinistry={canEditMinistry}
+            songCounts={songCounts}
+            onSongs={setSongsEvent}
           />
         </TabsContent>
 
@@ -282,6 +300,11 @@ export default function RosterPage() {
                             onEdit={canEdit ? (ministryId) => setBuilder({ eventId: ev.id, ministryId }) : undefined}
                             canEditMinistry={canEditMinistry}
                           />
+                        )}
+                        {hasWorship(ev) && (
+                          <Button size="sm" variant="ghost" className="h-8 px-2 text-primary" onClick={() => setSongsEvent(ev.id)}>
+                            <Music className="w-4 h-4 mr-1.5" />Músicas do louvor{songCounts[ev.id] ? ` (${songCounts[ev.id]})` : ""}
+                          </Button>
                         )}
                         {missing.length > 0 && (
                           <p className="text-xs text-warning" title={missing.map((m) => m.name).join(", ")}>
@@ -436,6 +459,12 @@ export default function RosterPage() {
         functions={areas}
         initial={builder || undefined}
         onSaved={loadOverview}
+      />
+
+      <WorshipSongsDialog
+        eventId={songsEvent}
+        onOpenChange={(o) => !o && setSongsEvent(null)}
+        onChanged={(id, count) => setSongCounts((c) => ({ ...c, [id]: count }))}
       />
     </div>
   );

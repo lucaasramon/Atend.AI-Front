@@ -1,16 +1,18 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { format, isPast } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { ArrowDown, ArrowLeft, ArrowUp, BookMarked, Check, CloudOff, Copy, Loader2, MonitorPlay, Plus, Presentation, Quote, StickyNote, Trash2 } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowLeft, ArrowUp, BookMarked, Check, CloudOff, Copy, Loader2, MonitorOff, MonitorPlay, Plus, Presentation, Quote, Sparkles, StickyNote, Trash2, X } from "lucide-react";
 import { api } from "@/lib/api";
 import { cap } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { EventItem } from "@/lib/events";
+import { clearScreen, screenErrorMessage, showOnScreen } from "@/lib/holyrics";
 import {
   BLOCK_COLOR,
   BLOCK_LABEL,
   BlockKind,
+  ImportSummary,
   Sermon,
   SermonBlock,
   cacheSermon,
@@ -34,11 +36,16 @@ type SaveState = "saved" | "pending" | "saving" | "error";
 export default function SermonEditorPage() {
   const { id = "" } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const { toast } = useToast();
+  // Resumo do que a IA montou, quando a pregação acabou de ser importada de um arquivo
+  const [imported, setImported] = useState<ImportSummary | null>((location.state as { imported?: ImportSummary } | null)?.imported || null);
   const [sermon, setSermon] = useState<Sermon | null>(null);
   const [error, setError] = useState("");
   const [events, setEvents] = useState<EventItem[]>([]);
   const [save, setSave] = useState<SaveState>("saved");
+  const [onScreen, setOnScreen] = useState<string | null>(null); // frase que este aparelho pôs no telão
+  const [screenBusy, setScreenBusy] = useState(false);
   const timer = useRef<number>();
   const latest = useRef<Sermon | null>(null);
 
@@ -124,6 +131,43 @@ export default function SermonEditorPage() {
     }
   };
   const verseText = (v: { ref: string; text: string }) => [v.text.trim(), v.ref && `(${v.ref})`].filter(Boolean).join(" ");
+  // Testar a frase no telão (Holyrics) antes do culto
+  const toggleScreen = async (text: string) => {
+    const t = text.trim();
+    const removing = onScreen === t;
+    setScreenBusy(true);
+    try {
+      if (removing) {
+        await clearScreen(sermon.id);
+        setOnScreen(null);
+        toast({ title: "Frase tirada do telão" });
+      } else {
+        await showOnScreen(sermon.id, t);
+        setOnScreen(t);
+        toast({ title: "Frase enviada para a Mídia aprovar", description: "Quando aprovarem, aparece no telão. Toque de novo no botão para tirar ou cancelar." });
+      }
+    } catch (e) {
+      toast({ title: removing ? "Não foi possível tirar do telão" : "A frase não foi para o telão", description: screenErrorMessage(e), variant: "destructive" });
+    } finally {
+      setScreenBusy(false);
+    }
+  };
+  const screenButton = (text: string) => {
+    if (!sermon.screen_enabled) return null;
+    const showing = !!text.trim() && onScreen === text.trim();
+    return (
+      <Button
+        size="icon"
+        variant={showing ? "default" : "ghost"}
+        className="h-8 w-8 shrink-0"
+        title={showing ? "No telão agora · toque para tirar" : "Mostrar no telão"}
+        disabled={!text.trim() || screenBusy || save !== "saved"}
+        onClick={() => toggleScreen(text)}
+      >
+        {showing ? <MonitorOff className="w-3.5 h-3.5" /> : <MonitorPlay className="w-3.5 h-3.5 text-primary" />}
+      </Button>
+    );
+  };
 
   return (
     <div className="space-y-5 max-w-3xl">
@@ -140,6 +184,32 @@ export default function SermonEditorPage() {
           {edit && <Button size="sm" onClick={() => navigate(`/pulpito/${sermon.id}`)}><MonitorPlay className="w-4 h-4 mr-1.5" />Abrir no púlpito</Button>}
         </div>
       </div>
+
+      {/* Resultado da importação pela IA */}
+      {imported && (
+        <Card className={imported.phrases ? "border-primary/40 bg-primary/5" : "border-warning/50 bg-warning/5"}>
+          <CardContent className="p-4 flex items-start gap-3 text-sm">
+            {imported.phrases ? <Sparkles className="w-5 h-5 text-primary shrink-0 mt-0.5" /> : <AlertTriangle className="w-5 h-5 text-warning shrink-0 mt-0.5" />}
+            <div className="flex-1 space-y-1">
+              <p className="font-medium">
+                A IA montou a pregação{imported.filename ? <> a partir de "{imported.filename}"</> : null}: {imported.blocks} bloco(s), {imported.verses} versículo(s) e {imported.phrases} frase(s) para o telão.
+              </p>
+              {imported.phrases > 0 ? (
+                imported.projection_markers && <p className="text-muted-foreground">Frases do telão encontradas por: {imported.projection_markers}.</p>
+              ) : (
+                <p className="text-muted-foreground">
+                  Nenhuma frase marcada para o telão foi encontrada no arquivo. Para a IA achar, escreva <b>TELÃO:</b> antes da frase (ou use marca-texto no Word), ou adicione as frases aqui nos blocos.
+                </p>
+              )}
+              {imported.dropped_phrases > 0 && (
+                <p className="text-muted-foreground">{imported.dropped_phrases} frase(s) sugerida(s) pela IA foram descartadas porque não estavam escritas no arquivo.</p>
+              )}
+              <p className="text-muted-foreground">Confira os textos, versículos e tempos antes do culto. Versículos que o arquivo só citava vêm sem o texto: cole o texto se quiser projetar.</p>
+            </div>
+            <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0" title="Fechar" onClick={() => setImported(null)}><X className="w-4 h-4" /></Button>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Dados gerais */}
       <Card>
@@ -294,6 +364,7 @@ export default function SermonEditorPage() {
                             value={ph}
                             onChange={(e) => updateBlock(i, { phrases: (b.phrases || []).map((x, k) => (k === pi ? e.target.value : x)) })}
                           />
+                          {screenButton(ph)}
                           <Button size="icon" variant="ghost" className="h-8 w-8 shrink-0" title="Remover frase" onClick={() => updateBlock(i, { phrases: (b.phrases || []).filter((_, k) => k !== pi) })}>
                             <Trash2 className="w-3.5 h-3.5 text-destructive" />
                           </Button>
@@ -302,6 +373,7 @@ export default function SermonEditorPage() {
                         <div className="flex items-start gap-2">
                           <Quote className="w-4 h-4 text-primary mt-0.5 shrink-0" />
                           <p className="text-sm flex-1 font-medium">{ph}</p>
+                          {screenButton(ph)}
                           <Button size="icon" variant="ghost" className="h-7 w-7 shrink-0" title="Copiar" onClick={() => copy(ph, "Frase")}><Copy className="w-3.5 h-3.5" /></Button>
                         </div>
                       )}

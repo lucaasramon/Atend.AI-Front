@@ -56,3 +56,16 @@ self.addEventListener("fetch", (event) => {
     );
   }
 });
+
+// Pedido para o telão: tocar na notificação abre (ou traz para a frente) a plataforma na tela do Telão
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = (event.notification.data && event.notification.data.url) || "/admin/telao";
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      const open = list.find((c) => new URL(c.url).origin === self.location.origin);
+      if (open) return open.focus().then((c) => c && c.navigate && !c.url.includes("/projecao") && !c.url.includes("/pulpito") ? c.navigate(target) : c);
+      return self.clients.openWindow(target);
+    })
+  );
+});

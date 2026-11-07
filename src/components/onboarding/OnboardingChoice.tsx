@@ -1,7 +1,8 @@
+import { useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Settings, Headphones, ArrowRight, Lock } from "lucide-react";
+import { Settings, Headphones, ArrowRight, Lock, Loader2 } from "lucide-react";
 
 interface OnboardingChoiceProps {
   onChoose: (choice: 'self' | 'support') => void;
@@ -9,7 +10,14 @@ interface OnboardingChoiceProps {
 }
 
 export default function OnboardingChoice({ onChoose, planId }: OnboardingChoiceProps) {
+  const [loadingSupport, setLoadingSupport] = useState(false);
   const canRequestSupport = planId === "pro" || planId === "business";
+
+  const handleSupportClick = async () => {
+    setLoadingSupport(true);
+    await onChoose('support');
+    setLoadingSupport(false);
+  };
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-6">
@@ -121,13 +129,23 @@ export default function OnboardingChoice({ onChoose, planId }: OnboardingChoiceP
 
               {canRequestSupport ? (
                 <Button
-                  onClick={() => onChoose('support')}
+                  onClick={handleSupportClick}
+                  disabled={loadingSupport}
                   variant="secondary"
                   className="w-full group-hover:bg-secondary/90"
                   size="lg"
                 >
-                  Solicitar Suporte
-                  <ArrowRight className="ml-2 w-4 h-4" />
+                  {loadingSupport ? (
+                    <>
+                      <Loader2 className="mr-2 w-4 h-4 animate-spin" />
+                      Enviando solicitação...
+                    </>
+                  ) : (
+                    <>
+                      Solicitar Suporte
+                      <ArrowRight className="ml-2 w-4 h-4" />
+                    </>
+                  )}
                 </Button>
               ) : (
                 <div className="space-y-2">
