@@ -35,6 +35,7 @@ import Events from "@/pages/Events";
 import CalendarPage from "@/pages/CalendarPage";
 import UsersPage from "@/pages/UsersPage";
 import FirstAccess from "@/pages/FirstAccess";
+import InvitePage from "@/pages/InvitePage";
 import MinistriesPage from "@/pages/MinistriesPage";
 import LocationsPage from "@/pages/LocationsPage";
 import ApprovalsPage from "@/pages/ApprovalsPage";
@@ -82,6 +83,7 @@ const App = () => (
               <Route path="/" element={<Navigate to="/login" replace />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/primeiro-acesso" element={<FirstAccess />} />
+              <Route path="/convite" element={<InvitePage />} />
               <Route path="/confirmar" element={<ConfirmAck />} />
               <Route path="/checklist" element={<MemberChecklist />} />
               <Route path="/cadastro" element={<SignupPage />} />

@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import ChipSelect from "@/components/events/ChipSelect";
+import InvitesPanel from "@/components/users/InvitesPanel";
 
 interface TeamUser {
   id: string;
@@ -93,9 +94,9 @@ export default function UsersPage() {
   const [delivery, setDelivery] = useState<Delivery>("link");
   const [linkResult, setLinkResult] = useState<{ user: string; whatsapp: string | null; message: string; link: string } | null>(null);
 
-  const [ministries, setMinistries] = useState<{ id: string; name: string; color: string | null }[]>([]);
+  const [ministries, setMinistries] = useState<{ id: string; name: string; color: string | null; is_media?: boolean }[]>([]);
   useEffect(() => {
-    api.get<{ id: string; name: string; color: string | null }[]>("/api/ministries").then(setMinistries).catch(() => {});
+    api.get<{ id: string; name: string; color: string | null; is_media?: boolean }[]>("/api/ministries").then(setMinistries).catch(() => {});
   }, []);
 
   const load = () =>
@@ -261,6 +262,8 @@ export default function UsersPage() {
           })}
         </div>
       )}
+
+      {ministries.length > 0 && <InvitesPanel ministries={ministries} churchRoles={CHURCH_ROLES} onAccepted={load} />}
 
       {/* Cadastro / edição */}
       <Dialog open={formOpen} onOpenChange={setFormOpen}>
