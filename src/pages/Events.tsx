@@ -54,7 +54,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-import { EventItem, Group, ReminderConfig, STATUS_LABEL, canManageEvent, eventOffsets, locationLabel, parseOffsets, whenLabel } from "@/lib/events";
+import { EventItem, Group, ReminderConfig, STATUS_LABEL, canManageEvent, eventImageUrl, eventOffsets, locationLabel, parseOffsets, whenLabel } from "@/lib/events";
 import EventFormDialog from "@/components/events/EventFormDialog";
 import { cap } from "@/lib/utils";
 import EventRosterPanel from "@/components/events/EventRosterPanel";
@@ -334,6 +334,14 @@ export default function Events() {
             <p className="text-xs text-destructive mt-2">Motivo da recusa: {ev.rejection_reason}</p>
           )}
           {ev.description && <p className="text-sm text-muted-foreground mt-2 whitespace-pre-line">{ev.description}</p>}
+          {ev.image_id && (
+            <img
+              src={eventImageUrl(ev.image_id)}
+              alt={`Imagem de ${ev.title}`}
+              loading="lazy"
+              className="mt-2 max-h-32 rounded-md border border-border object-contain"
+            />
+          )}
         </div>
         <div className="flex flex-wrap gap-1 shrink-0 -ml-2 sm:ml-0">
           <Button
@@ -469,7 +477,12 @@ export default function Events() {
                 <p className="text-xs text-muted-foreground">
                   {whenLabel(p.offset_days)} · {format(new Date(p.send_at), "dd/MM/yyyy 'às' HH:mm")}
                 </p>
-                <pre className="whitespace-pre-wrap font-sans text-sm rounded-md bg-muted p-3">{p.message}</pre>
+                <div className="rounded-md bg-muted p-3 space-y-2">
+                  {preview.event.image_id && (
+                    <img src={eventImageUrl(preview.event.image_id)} alt="" className="max-h-48 rounded-md object-contain" />
+                  )}
+                  <pre className="whitespace-pre-wrap font-sans text-sm">{p.message}</pre>
+                </div>
               </div>
             ))}
           </div>

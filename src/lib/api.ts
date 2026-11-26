@@ -1,5 +1,8 @@
 const BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:3001";
 
+/** URL absoluta de um caminho da API (para <img src>, links etc.) */
+export const apiUrl = (path: string) => `${BASE_URL}${path}`;
+
 function getToken(): string | null {
   return localStorage.getItem("auth_token");
 }

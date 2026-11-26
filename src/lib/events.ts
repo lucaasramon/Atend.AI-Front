@@ -1,4 +1,5 @@
 // Tipos e utilitários compartilhados pelas telas de Agenda e Calendário
+import { apiUrl } from "./api";
 
 export interface ReminderRecord {
   offset_days: number;
@@ -20,6 +21,10 @@ export interface EventItem {
   reminders_off: boolean;
   /** true = também avisa as pessoas no privado (padrão: só grupos) */
   notify_private?: boolean;
+  /** true = só aparece no calendário; o robô não fala dele no WhatsApp (ex.: recesso) */
+  calendar_only?: boolean;
+  /** Imagem opcional (vai junto do lembrete no WhatsApp) */
+  image_id?: string | null;
   reminders: ReminderRecord[];
   status: EventStatus;
   rejection_reason: string | null;
@@ -198,6 +203,41 @@ export function locationLabel(ev: { location?: string | null; locations?: EventL
 /** Cor do evento: a da categoria; sem categoria, a do primeiro ministério com cor */
 export const eventColor = (ev: { ministries?: EventMinistry[]; category?: string | null }) =>
   categoryOf(ev.category)?.color || ev.ministries?.find((m) => m.color)?.color || null;
+
+/** Endereço da imagem do evento (servida pela API, sem login) */
+export const eventImageUrl = (imageId: string) => apiUrl(`/api/events/images/${imageId}`);
+
+export const EVENT_IMAGE_MAX_MB = 10;
+
+/**
+ * Prepara a imagem escolhida para envio: reduz para no máximo 1600px e converte em JPEG
+ * (fica leve para o WhatsApp). Retorna { mime, data (base64), preview (data URL) }.
+ */
+export async function prepareEventImage(file: File): Promise<{ mime: string; data: string; preview: string }> {
+  if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error("Use uma imagem JPG, PNG ou WEBP");
+  if (file.size > EVENT_IMAGE_MAX_MB * 1024 * 1024) throw new Error(`Imagem grande demais (máximo ${EVENT_IMAGE_MAX_MB} MB)`);
+  const src = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const i = new Image();
+      i.onload = () => resolve(i);
+      i.onerror = () => reject(new Error("Não foi possível ler a imagem"));
+      i.src = src;
+    });
+    const scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(img.naturalWidth * scale);
+    canvas.height = Math.round(img.naturalHeight * scale);
+    const ctx = canvas.getContext("2d")!;
+    ctx.fillStyle = "#ffffff"; // PNG com transparência fica com fundo branco
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const preview = canvas.toDataURL("image/jpeg", 0.85);
+    return { mime: "image/jpeg", data: preview.replace(/^data:[^,]*,/, ""), preview };
+  } finally {
+    URL.revokeObjectURL(src);
+  }
+}
 
 export const STATUS_LABEL: Record<EventStatus, string> = {
   pending: "Aguardando aprovação",
