@@ -21,6 +21,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import ChipSelect from "@/components/events/ChipSelect";
 import InvitesPanel from "@/components/users/InvitesPanel";
+import InviteLinksPanel from "@/components/users/InviteLinksPanel";
 
 interface TeamUser {
   id: string;
@@ -274,14 +275,26 @@ export default function UsersPage() {
       )}
 
       {isAdmin
-        ? ministries.length > 0 && <InvitesPanel ministries={ministries} churchRoles={CHURCH_ROLES} onAccepted={load} />
+        ? ministries.length > 0 && (
+            <>
+              <InvitesPanel ministries={ministries} churchRoles={CHURCH_ROLES} onAccepted={load} />
+              <InviteLinksPanel ministries={ministries} churchRoles={CHURCH_ROLES} />
+            </>
+          )
         : ministries.some((m) => leaderIds.includes(m.id)) && (
-            <InvitesPanel
-              leader
-              ministries={ministries.filter((m) => leaderIds.includes(m.id))}
-              churchRoles={CHURCH_ROLES.filter((r) => !LEADER_BLOCKED.includes(r))}
-              onAccepted={load}
-            />
+            <>
+              <InvitesPanel
+                leader
+                ministries={ministries.filter((m) => leaderIds.includes(m.id))}
+                churchRoles={CHURCH_ROLES.filter((r) => !LEADER_BLOCKED.includes(r))}
+                onAccepted={load}
+              />
+              <InviteLinksPanel
+                leader
+                ministries={ministries.filter((m) => leaderIds.includes(m.id))}
+                churchRoles={CHURCH_ROLES.filter((r) => !LEADER_BLOCKED.includes(r))}
+              />
+            </>
           )}
 
       {/* Cadastro / edição */}

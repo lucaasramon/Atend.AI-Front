@@ -1,4 +1,6 @@
-// Convite para a equipe: a pessoa recebe o link no WhatsApp e completa o cadastro (nome, e-mail e senha)
+// Convite para a equipe:
+//   ?token=  convite da pessoa (link no WhatsApp): completa nome, e-mail e senha
+//   ?link=   link aberto (vale para várias pessoas): informa nome, e-mail, WhatsApp e senha
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Eye, EyeOff, Loader2, UserPlus } from "lucide-react";
@@ -11,7 +13,8 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 
 interface InviteInfo {
-  full_name: string;
+  full_name?: string;
+  label?: string | null;
   role: string;
   church_role: string | null;
   areas: string[];
@@ -21,14 +24,17 @@ const joinNames = (n: string[]) => (n.length <= 1 ? n.join("") : `${n.slice(0, -
 
 export default function InvitePage() {
   const [params] = useSearchParams();
-  const token = params.get("token") || "";
+  const linkToken = params.get("link") || "";
+  const isLink = !!linkToken;
+  const token = linkToken || params.get("token") || "";
+  const endpoint = `/api/public/invites/${isLink ? "link/" : ""}${encodeURIComponent(token)}`;
   const navigate = useNavigate();
   const { toast } = useToast();
   const { setUserFromToken } = useAuth();
 
   const [info, setInfo] = useState<InviteInfo | null>(null);
   const [error, setError] = useState("");
-  const [form, setForm] = useState({ full_name: "", email: "", password: "" });
+  const [form, setForm] = useState({ full_name: "", email: "", whatsapp: "", password: "" });
   const [show, setShow] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -37,10 +43,10 @@ export default function InvitePage() {
       setError("Link inválido.");
       return;
     }
-    api.get<InviteInfo>(`/api/public/invites/${encodeURIComponent(token)}`)
+    api.get<InviteInfo>(endpoint)
       .then((i) => {
         setInfo(i);
-        setForm((f) => ({ ...f, full_name: i.full_name }));
+        setForm((f) => ({ ...f, full_name: i.full_name || "" }));
       })
       .catch((e: Error) => setError(e.message));
   }, [token]);
@@ -49,10 +55,12 @@ export default function InvitePage() {
     e.preventDefault();
     if (form.full_name.trim().length < 3) return toast({ title: "Informe o seu nome completo", variant: "destructive" });
     if (!form.email.trim()) return toast({ title: "Informe o seu e-mail", variant: "destructive" });
+    if (isLink && form.whatsapp.replace(/\D/g, "").length < 10) return toast({ title: "Informe o seu WhatsApp com DDD", variant: "destructive" });
     if (form.password.length < 6) return toast({ title: "A senha deve ter no mínimo 6 caracteres", variant: "destructive" });
     setSaving(true);
     try {
-      const res = await api.post<{ token: string; user: AuthUser }>(`/api/public/invites/${encodeURIComponent(token)}`, form);
+      const { whatsapp: _w, ...rest } = form;
+      const res = await api.post<{ token: string; user: AuthUser }>(endpoint, isLink ? form : rest);
       setUserFromToken(res.token, res.user);
       toast({ title: "Cadastro concluído!", description: "Bem-vindo(a) à equipe." });
       navigate("/admin/inicio", { replace: true });
@@ -63,7 +71,7 @@ export default function InvitePage() {
     }
   };
 
-  const firstName = info?.full_name.split(" ")[0];
+  const firstName = info?.full_name?.split(" ")[0];
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-primary">
@@ -96,8 +104,9 @@ export default function InvitePage() {
                   value={form.full_name}
                   onChange={(e) => setForm({ ...form, full_name: e.target.value })}
                   autoComplete="name"
+                  autoFocus={isLink}
                 />
-                <p className="text-xs text-muted-foreground">Pode corrigir se estiver errado.</p>
+                {!isLink && <p className="text-xs text-muted-foreground">Pode corrigir se estiver errado.</p>}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="email">Seu e-mail</Label>
@@ -109,10 +118,25 @@ export default function InvitePage() {
                   onChange={(e) => setForm({ ...form, email: e.target.value })}
                   placeholder="voce@email.com"
                   autoComplete="email"
-                  autoFocus
+                  autoFocus={!isLink}
                 />
                 <p className="text-xs text-muted-foreground">É com ele que você vai entrar na plataforma.</p>
               </div>
+              {isLink && (
+                <div className="space-y-2">
+                  <Label htmlFor="whatsapp">Seu WhatsApp</Label>
+                  <Input
+                    id="whatsapp"
+                    type="tel"
+                    inputMode="tel"
+                    value={form.whatsapp}
+                    onChange={(e) => setForm({ ...form, whatsapp: e.target.value })}
+                    placeholder="(85) 9 9999-9999"
+                    autoComplete="tel"
+                  />
+                  <p className="text-xs text-muted-foreground">Para receber as escalas e os avisos.</p>
+                </div>
+              )}
               <div className="space-y-2">
                 <Label htmlFor="password">Crie uma senha</Label>
                 <div className="relative">
