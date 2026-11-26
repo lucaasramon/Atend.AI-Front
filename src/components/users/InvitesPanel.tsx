@@ -54,11 +54,14 @@ export default function InvitesPanel({
   ministries,
   churchRoles,
   onAccepted,
+  leader = false,
 }: {
   ministries: Ministry[];
   churchRoles: string[];
   /** Alguém aceitou desde a última carga: recarrega a lista de usuários */
   onAccepted: () => void;
+  /** Líder de área: convida só como Visualizador, para as áreas que lidera (ministries já vem filtrado) */
+  leader?: boolean;
 }) {
   const { toast } = useToast();
   const [invites, setInvites] = useState<Invite[]>([]);
@@ -66,7 +69,10 @@ export default function InvitesPanel({
   const [saving, setSaving] = useState(false);
   const [created, setCreated] = useState<Created | null>(null);
   const mediaIds = ministries.filter((m) => m.is_media).map((m) => m.id);
-  const empty = () => ({ full_name: "", whatsapp: "", role: "viewer", church_role: "", ministry_ids: mediaIds });
+  const empty = () => ({
+    full_name: "", whatsapp: "", role: "viewer", church_role: "",
+    ministry_ids: leader ? (ministries.length === 1 ? [ministries[0].id] : []) : mediaIds,
+  });
   const [form, setForm] = useState(empty);
 
   const load = () =>
@@ -94,6 +100,10 @@ export default function InvitesPanel({
   const save = async () => {
     if (!form.full_name.trim() || !form.whatsapp.trim()) {
       toast({ title: "Preencha nome e WhatsApp", variant: "destructive" });
+      return;
+    }
+    if (leader && !form.ministry_ids.length) {
+      toast({ title: "Escolha a área", description: "Para qual das suas áreas a pessoa vai servir?", variant: "destructive" });
       return;
     }
     setSaving(true);
@@ -207,6 +217,11 @@ export default function InvitesPanel({
               <Label htmlFor="inv_whatsapp">WhatsApp *</Label>
               <Input id="inv_whatsapp" inputMode="tel" placeholder="(85) 9 9999-9999" value={form.whatsapp} onChange={(e) => setForm({ ...form, whatsapp: e.target.value })} />
             </div>
+            {leader ? (
+              <p className="text-xs text-muted-foreground rounded-md bg-muted p-2">
+                A pessoa entra como <b className="text-foreground">Visualizador</b>: vê a agenda, as escalas e o telão. Para outro perfil, fale com o administrador.
+              </p>
+            ) : (
             <div className="space-y-2">
               <Label>Perfil *</Label>
               <Select value={form.role} onValueChange={(v) => setForm({ ...form, role: v })}>
@@ -217,6 +232,7 @@ export default function InvitesPanel({
               </Select>
               <p className="text-xs text-muted-foreground">{ROLES.find((r) => r.value === form.role)?.hint}</p>
             </div>
+            )}
             <div className="space-y-2">
               <Label>Função na igreja</Label>
               <Select value={form.church_role || "none"} onValueChange={(v) => setForm({ ...form, church_role: v === "none" ? "" : v })}>
@@ -228,7 +244,7 @@ export default function InvitesPanel({
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Áreas</Label>
+              <Label>Áreas{leader ? " *" : ""}</Label>
               <ChipSelect options={ministries} value={form.ministry_ids} onChange={(ids) => setForm({ ...form, ministry_ids: ids })} empty="Nenhuma área cadastrada" />
             </div>
           </div>

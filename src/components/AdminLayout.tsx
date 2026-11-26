@@ -42,7 +42,7 @@ import { useAuth } from "@/contexts/AuthContext";
 type BadgeKey = "notifications" | "approvals" | "people";
 
 // team: também aparece para os perfis "agenda" e "viewer"; editors: só admin e agenda; member: também para o perfil "member"
-const navItems: { path: string; label: string; icon: typeof LayoutDashboard; badge?: BadgeKey; team?: boolean; editors?: boolean; member?: boolean; kids?: boolean; cars?: boolean; media?: boolean }[] = [
+const navItems: { path: string; label: string; icon: typeof LayoutDashboard; badge?: BadgeKey; team?: boolean; editors?: boolean; member?: boolean; kids?: boolean; cars?: boolean; media?: boolean; leader?: boolean }[] = [
   // Ocultos por enquanto (atendimento por IA):
   // { path: "/admin", label: "Dashboard", icon: LayoutDashboard },
   // { path: "/admin/clients", label: "Clientes", icon: Users },
@@ -62,7 +62,7 @@ const navItems: { path: string; label: string; icon: typeof LayoutDashboard; bad
   { path: "/admin/confirmacoes", label: "Confirmações", icon: Eye },
   { path: "/admin/aprovacoes", label: "Aprovações", icon: ClipboardCheck, badge: "approvals" },
   { path: "/admin/ministerios", label: "Ministérios", icon: Church },
-  { path: "/admin/usuarios", label: "Usuários", icon: UserCog },
+  { path: "/admin/usuarios", label: "Usuários", icon: UserCog, leader: true },
   { path: "/admin/mensagens", label: "Mensagens automáticas", icon: MessagesSquare },
   { path: "/admin/notifications", label: "Notificações", icon: Bell, badge: "notifications" },
   { path: "/admin/audit", label: "Auditoria", icon: ScrollText },
@@ -85,7 +85,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     ? navItems
     : user?.role === "member"
       ? navItems.filter((item) => item.member)
-      : navItems.filter((item) => item.team || (item.editors && user?.role === "agenda") || (item.kids && user?.kids_access) || (item.cars && user?.cars_access) || (item.media && user?.media_access));
+      : navItems.filter((item) => item.team || (item.editors && user?.role === "agenda") || (item.kids && user?.kids_access) || (item.cars && user?.cars_access) || (item.media && user?.media_access) || (item.leader && !!user?.leader_ministry_ids?.length));
   const current = visibleItems.find(
     (i) => location.pathname === i.path || (i.path !== "/admin" && location.pathname.startsWith(i.path))
   );

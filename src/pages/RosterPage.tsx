@@ -69,7 +69,11 @@ export default function RosterPage() {
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
   const isAdmin = user?.role === "admin";
+  // Cadastro de membros e funções: admin/agenda
   const canEdit = isAdmin || user?.role === "agenda";
+  // Montar escala: admin (todas) ou líderes nas áreas que lideram (roster_ministry_ids vem do servidor)
+  const rosterIds = user?.roster_ministry_ids === undefined ? user?.ministry_ids || [] : user.roster_ministry_ids;
+  const canBuild = isAdmin || rosterIds === null || !!rosterIds?.length;
 
   const [loading, setLoading] = useState(true);
   const [overview, setOverview] = useState<OverviewEvent[]>([]);
@@ -90,10 +94,10 @@ export default function RosterPage() {
 
   // Áreas em que a pessoa pode montar escala (admin: todas)
   const myMinistries = useMemo(
-    () => (isAdmin ? ministries : ministries.filter((m) => user?.ministry_ids?.includes(m.id))),
+    () => (isAdmin || rosterIds === null ? ministries : ministries.filter((m) => rosterIds?.includes(m.id))),
     [ministries, isAdmin, user]
   );
-  const canEditMinistry = (id: string) => isAdmin || !!user?.ministry_ids?.includes(id);
+  const canEditMinistry = (id: string) => isAdmin || rosterIds === null || !!rosterIds?.includes(id);
 
   const loadOverview = () => {
     const from = new Date();
@@ -138,7 +142,7 @@ export default function RosterPage() {
   // Link vindo da Agenda/Calendário: /admin/escalas?event=ID abre o modal desse evento
   useEffect(() => {
     const ev = params.get("event");
-    if (ev && canEdit && !loading) {
+    if (ev && canBuild && !loading) {
       setBuilder({ eventId: ev });
       params.delete("event");
       setParams(params, { replace: true });
@@ -187,7 +191,7 @@ export default function RosterPage() {
       <PageHeader
         title="Escalas"
         description="Quem serve em cada culto."
-        actions={canEdit && <Button onClick={() => setBuilder({})}><Plus className="w-4 h-4 mr-2" />Criar escala</Button>}
+        actions={canBuild && <Button onClick={() => setBuilder({})}><Plus className="w-4 h-4 mr-2" />Criar escala</Button>}
       />
 
       <Tabs defaultValue={user?.ministry_ids?.length ? "area" : "escalas"}>
@@ -208,7 +212,7 @@ export default function RosterPage() {
             period={period}
             periods={PERIODS}
             onPeriod={setPeriod}
-            onEdit={canEdit ? (eventId, ministryId) => setBuilder({ eventId, ministryId }) : undefined}
+            onEdit={canBuild ? (eventId, ministryId) => setBuilder({ eventId, ministryId }) : undefined}
             canEditMinistry={canEditMinistry}
             songCounts={songCounts}
             onSongs={setSongsEvent}
@@ -254,7 +258,7 @@ export default function RosterPage() {
                               </p>
                             )}
                           </div>
-                          {canEdit && (
+                          {canBuild && (
                             <Button size="sm" variant="outline" onClick={() => setBuilder({ eventId: ev.id })}>
                               <UserPlus className="w-4 h-4 mr-1" />Escalar
                             </Button>
@@ -263,7 +267,7 @@ export default function RosterPage() {
                         {groups.length > 0 && (
                           <RosterGroups
                             entries={ev.roster}
-                            onEdit={canEdit ? (ministryId) => setBuilder({ eventId: ev.id, ministryId }) : undefined}
+                            onEdit={canBuild ? (ministryId) => setBuilder({ eventId: ev.id, ministryId }) : undefined}
                             canEditMinistry={canEditMinistry}
                           />
                         )}
@@ -272,7 +276,7 @@ export default function RosterPage() {
                             <Music className="w-4 h-4 mr-1.5" />Músicas do louvor{songCounts[ev.id] ? ` (${songCounts[ev.id]})` : ""}
                           </Button>
                         )}
-                        {canEdit && missing.length > 0 && (
+                        {canBuild && missing.length > 0 && (
                           <p className="text-xs text-warning" title={missing.map((m) => m.name).join(", ")}>
                             {missing.length === 1 ? "1 área do evento sem escala" : `${missing.length} áreas do evento sem escala`}:{" "}
                             {missing.slice(0, 4).map((m) => m.name).join(", ")}
@@ -428,6 +432,7 @@ export default function RosterPage() {
         functions={areas}
         initial={builder || undefined}
         onSaved={loadOverview}
+        onMemberCreated={loadMembers}
       />
 
       <WorshipSongsDialog

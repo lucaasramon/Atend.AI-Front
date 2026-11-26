@@ -15,6 +15,10 @@ export interface AuthUser {
   cars_access?: boolean;
   /** Mídia: aprova o que vai para o telão */
   media_access?: boolean;
+  /** Escalas: áreas em que monta a escala (null = todas, admin) — líderes nas áreas que lideram */
+  roster_ministry_ids?: string[] | null;
+  /** Líder: áreas que lidera (vê a equipe delas e convida pessoas em Usuários) */
+  leader_ministry_ids?: string[];
 }
 
 interface AuthContextType {

@@ -40,6 +40,11 @@ const CHURCH_ROLES = [
   "Diácono(isa)", "Obreiro(a)", "Líder", "Vice-líder", "Coordenador(a)", "Professor(a)", "Secretário(a)",
   "Tesoureiro(a)", "Voluntário(a)", "Membro",
 ];
+// Funções que só o admin dá no convite (mesma lista do backend)
+const LEADER_BLOCKED = [
+  "Apóstolo(a)", "Bispo(a)", "Pastor(a)", "Pastor(a) auxiliar", "Presbítero(a)", "Evangelista", "Missionário(a)",
+  "Líder", "Vice-líder", "Coordenador(a)",
+];
 
 interface AccessResult {
   whatsapp_sent: boolean;
@@ -80,6 +85,9 @@ const emptyForm = { full_name: "", email: "", whatsapp: "", role: "agenda", chur
 export default function UsersPage() {
   const { toast } = useToast();
   const { user: me } = useAuth();
+  // Líder (não admin): vê só a equipe das áreas que lidera e convida pessoas para elas
+  const isAdmin = me?.role === "admin";
+  const leaderIds = me?.leader_ministry_ids || [];
   const [users, setUsers] = useState<TeamUser[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -203,10 +211,12 @@ export default function UsersPage() {
     <div className="space-y-6">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold text-foreground">Usuários</h1>
-          <p className="text-sm text-muted-foreground mt-1">Quem pode acessar a agenda e o painel</p>
+          <h1 className="text-2xl font-semibold text-foreground">{isAdmin ? "Usuários" : "Minha equipe"}</h1>
+          <p className="text-sm text-muted-foreground mt-1">
+            {isAdmin ? "Quem pode acessar a agenda e o painel" : "Quem tem acesso ao sistema nas áreas que você lidera. Convide a sua equipe abaixo."}
+          </p>
         </div>
-        <Button onClick={openCreate}><Plus className="w-4 h-4 mr-2" />Novo usuário</Button>
+        {isAdmin && <Button onClick={openCreate}><Plus className="w-4 h-4 mr-2" />Novo usuário</Button>}
       </div>
 
       {users.length === 0 ? (
@@ -244,7 +254,7 @@ export default function UsersPage() {
                   )}
                 </div>
                 <Badge variant={u.role === "admin" ? "default" : "secondary"} className="w-fit">{roleLabel(u.role)}</Badge>
-                <div className="flex gap-1">
+                {isAdmin && <div className="flex gap-1">
                   {!isMe && u.whatsapp && (
                     <Button size="icon" variant="ghost" title="Gerar novo acesso (link ou robô)" onClick={() => setToResend(u)}>
                       <KeyRound className="w-4 h-4" />
@@ -256,14 +266,23 @@ export default function UsersPage() {
                       <Trash2 className="w-4 h-4 text-destructive" />
                     </Button>
                   )}
-                </div>
+                </div>}
               </div>
             );
           })}
         </div>
       )}
 
-      {ministries.length > 0 && <InvitesPanel ministries={ministries} churchRoles={CHURCH_ROLES} onAccepted={load} />}
+      {isAdmin
+        ? ministries.length > 0 && <InvitesPanel ministries={ministries} churchRoles={CHURCH_ROLES} onAccepted={load} />
+        : ministries.some((m) => leaderIds.includes(m.id)) && (
+            <InvitesPanel
+              leader
+              ministries={ministries.filter((m) => leaderIds.includes(m.id))}
+              churchRoles={CHURCH_ROLES.filter((r) => !LEADER_BLOCKED.includes(r))}
+              onAccepted={load}
+            />
+          )}
 
       {/* Cadastro / edição */}
       <Dialog open={formOpen} onOpenChange={setFormOpen}>

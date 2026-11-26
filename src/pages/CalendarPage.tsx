@@ -367,7 +367,7 @@ export default function CalendarPage() {
                     Não aparece no calendário público
                   </Badge>
                 )}
-                <EventRosterPanel eventId={selected.id} canEdit={user?.role === "admin" || user?.role === "agenda"} />
+                <EventRosterPanel eventId={selected.id} canEdit={user?.role === "admin" || user?.roster_ministry_ids === null || !!user?.roster_ministry_ids?.length} />
               </div>
               {canManageEvent(user, selected) && (
                 <DialogFooter>

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { AlertTriangle, Loader2, MessageCircle, Search, Users } from "lucide-react";
+import { AlertTriangle, Loader2, MessageCircle, Search, UserPlus, Users } from "lucide-react";
 import { api } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 import { RosterEntry } from "@/lib/events";
@@ -52,6 +52,8 @@ interface Props {
   functions: ServiceFunction[];
   initial?: { eventId?: string; ministryId?: string };
   onSaved: () => void;
+  /** Pessoa sem conta cadastrada pelo modal: recarrega a lista de membros */
+  onMemberCreated?: () => Promise<unknown> | void;
 }
 
 type Pick = { task: string; area_id: string | null };
@@ -59,7 +61,7 @@ type Pick = { task: string; area_id: string | null };
 /** Valor do seletor de grupo quando a escala não deve ir para nenhum grupo */
 const NO_GROUP = "none";
 
-export default function RosterBuilderDialog({ open, onOpenChange, events, ministries, members, functions, initial, onSaved }: Props) {
+export default function RosterBuilderDialog({ open, onOpenChange, events, ministries, members, functions, initial, onSaved, onMemberCreated }: Props) {
   const { toast } = useToast();
   const [eventId, setEventId] = useState("");
   const [ministryId, setMinistryId] = useState("");
@@ -77,12 +79,16 @@ export default function RosterBuilderDialog({ open, onOpenChange, events, minist
   const [groups, setGroups] = useState<{ id: string; subject: string }[]>([]);
   const [groupJid, setGroupJid] = useState("");
   const [groupSentAt, setGroupSentAt] = useState<string | null>(null);
+  // Pessoa sem conta no D.Sync: só o nome, para preencher a escala (não recebe nada)
+  const [newName, setNewName] = useState("");
+  const [creating, setCreating] = useState(false);
 
   useEffect(() => {
     if (!open) return;
     setEventId(initial?.eventId || "");
     setMinistryId(initial?.ministryId || (ministries.length === 1 ? ministries[0].id : ""));
     setSearch("");
+    setNewName("");
     setShowAll(false);
     api.get<{ groups: { id: string; subject: string }[] }>("/api/events/config")
       .then((c) => setGroups(c.groups || []))
@@ -170,6 +176,30 @@ export default function RosterBuilderDialog({ open, onOpenChange, events, minist
     const busy = fresh.filter((id) => otherPlaces[id]);
     if (busy.length) setConfirmDouble({ all: fresh, busy });
     else add(fresh);
+  };
+
+  // Cadastra a pessoa (sem WhatsApp, na área da escala) e já marca na escala
+  const addWithoutAccount = async () => {
+    const name = newName.trim();
+    if (!name || !ministryId) return;
+    const same = members.find((m) => m.active && m.name.trim().toLowerCase() === name.toLowerCase());
+    if (same) {
+      if (!picked[same.id]) toggle(same.id);
+      setNewName("");
+      toast({ title: `${same.name} já estava cadastrado(a)`, description: "Marcamos na escala." });
+      return;
+    }
+    setCreating(true);
+    try {
+      const m = await api.post<RosterMember>("/api/members", { name, ministry_ids: [ministryId] });
+      await onMemberCreated?.();
+      add([m.id]);
+      setNewName("");
+    } catch (e: any) {
+      toast({ title: "Não foi possível adicionar", description: e.message, variant: "destructive" });
+    } finally {
+      setCreating(false);
+    }
   };
 
   const memberName = (id: string) => members.find((m) => m.id === id)?.name || "";
@@ -317,6 +347,27 @@ export default function RosterBuilderDialog({ open, onOpenChange, events, minist
                     </div>
                   );
                 })}
+              </div>
+              <div className="space-y-1">
+                <div className="flex gap-2">
+                  <Input
+                    className="h-9"
+                    placeholder="Pessoa sem conta no D.Sync (só o nome)"
+                    value={newName}
+                    onChange={(e) => setNewName(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        addWithoutAccount();
+                      }
+                    }}
+                  />
+                  <Button type="button" variant="outline" className="h-9 shrink-0" onClick={addWithoutAccount} disabled={!newName.trim() || creating}>
+                    {creating ? <Loader2 className="w-4 h-4 animate-spin" /> : <UserPlus className="w-4 h-4 sm:mr-1" />}
+                    <span className="hidden sm:inline">Adicionar</span>
+                  </Button>
+                </div>
+                <p className="text-[11px] text-muted-foreground">Só para preencher a escala: essa pessoa não recebe nada no WhatsApp.</p>
               </div>
               <div className="space-y-2 rounded-md border border-border p-3">
                 <Label className="flex items-center gap-2"><MessageCircle className="w-4 h-4" />Enviar a escala para qual grupo? *</Label>

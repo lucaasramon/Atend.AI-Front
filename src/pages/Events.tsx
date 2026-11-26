@@ -627,7 +627,7 @@ export default function Events() {
               <p className="text-sm text-muted-foreground">
                 {cap(format(new Date(rosterEvent.starts_at), "EEEE, dd/MM/yyyy 'às' HH:mm", { locale: ptBR }))}
               </p>
-              <EventRosterPanel eventId={rosterEvent.id} canEdit={canEdit} />
+              <EventRosterPanel eventId={rosterEvent.id} canEdit={canEdit || user?.roster_ministry_ids === null || !!user?.roster_ministry_ids?.length} />
             </>
           )}
         </DialogContent>
