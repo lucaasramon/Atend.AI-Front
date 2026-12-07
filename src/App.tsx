@@ -45,10 +45,13 @@ import AcksPage from "@/pages/AcksPage";
 import ConfirmAck from "@/pages/ConfirmAck";
 import RosterPage from "@/pages/RosterPage";
 import MemberChecklist from "@/pages/MemberChecklist";
+import EventRosterPublic from "@/pages/EventRosterPublic";
 import SignupPage from "@/pages/SignupPage";
 import EventSignupPage from "@/pages/EventSignupPage";
 import PeoplePage from "@/pages/PeoplePage";
 import FormsPage from "@/pages/FormsPage";
+import CampaignsPage from "@/pages/CampaignsPage";
+import CampaignPublic from "@/pages/CampaignPublic";
 import SermonsPage from "@/pages/SermonsPage";
 import HomePage from "@/pages/HomePage";
 import SermonEditorPage from "@/pages/SermonEditorPage";
@@ -86,6 +89,8 @@ const App = () => (
               <Route path="/convite" element={<InvitePage />} />
               <Route path="/confirmar" element={<ConfirmAck />} />
               <Route path="/checklist" element={<MemberChecklist />} />
+              <Route path="/escala/:token" element={<EventRosterPublic />} />
+              <Route path="/campanha/:slug" element={<CampaignPublic />} />
               <Route path="/cadastro" element={<SignupPage />} />
               <Route path="/inscricao/:slug" element={<EventSignupPage />} />
               <Route path="/esqueci-senha" element={<ForgotPassword />} />
@@ -126,6 +131,7 @@ const App = () => (
               <Route path="/admin/placas" element={<AdminProtectedRoute roles={TEAM}><AdminLayout><CarsPage /></AdminLayout></AdminProtectedRoute>} />
               <Route path="/projecao/:id" element={<AdminProtectedRoute roles={TEAM}><ProjectionPage /></AdminProtectedRoute>} />
               <Route path="/admin/inscricoes" element={<AdminProtectedRoute roles={["admin", "agenda"]}><AdminLayout><FormsPage /></AdminLayout></AdminProtectedRoute>} />
+              <Route path="/admin/campanhas" element={<AdminProtectedRoute roles={["admin", "agenda"]}><AdminLayout><CampaignsPage /></AdminLayout></AdminProtectedRoute>} />
               <Route path="/admin/cadastros" element={<AdminProtectedRoute><AdminLayout><PeoplePage /></AdminLayout></AdminProtectedRoute>} />
               <Route path="/admin/midia" element={<AdminProtectedRoute roles={TEAM}><AdminLayout><MediaPage /></AdminLayout></AdminProtectedRoute>} />
               <Route path="/admin/confirmacoes" element={<AdminProtectedRoute><AdminLayout><AcksPage /></AdminLayout></AdminProtectedRoute>} />
